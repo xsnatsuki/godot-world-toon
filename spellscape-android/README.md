@@ -112,6 +112,9 @@ Docs/
   REVERSE.md                  catatan reverse-engineering build asli
   raw-SHA256SUMS.txt          checksum file build asli
   reference/                  screenshot listing resmi (referensi tampilan)
+  WEBGL-LOADING-DIAGNOSIS.md  diagnosis loading 99% + perbaikan wrapper
+  LAUNCHER-UPDATE.md          pola launcher + update dalam game
+  wrapper/                    shell WebView lengkap (MainActivity.kt, index.html, sc-inflate.js)
 ```
 
 ## Catatan

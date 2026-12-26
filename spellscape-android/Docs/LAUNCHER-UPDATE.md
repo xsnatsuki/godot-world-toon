@@ -157,3 +157,10 @@ Release asset + verifikasi SHA-256 + fallback versi lokal — identik polanya.
 Yang disesuaikan per engine hanyalah lapisan unduh/sajinya:
 `persistentDataPath` + AssetBundle di Unity, storage privat + bridge native +
 `WebViewAssetLoader` di WebGL.
+
+## Implementasi wrapper lengkap
+
+Shell WebView siap pakai ada di `Docs/wrapper/` (`MainActivity.kt`,
+`index.html`, `sc-inflate.js`), dan diagnosis akar masalah stuck 99%
+— termasuk kenapa `TemplateData/programs.bin` yang hilang mematikan seluruh
+pre-compile shader — ada di `Docs/WEBGL-LOADING-DIAGNOSIS.md`.
