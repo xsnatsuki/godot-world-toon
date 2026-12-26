@@ -1,50 +1,40 @@
 class_name UpdateConfig
 extends RefCounted
 
-## Konfigurasi sistem update di dalam game — hosting file di Google Drive.
+## Konfigurasi sistem update di dalam game — hosting file di GitHub.
 ##
-## Cara menyiapkan (sekali saja, sebelum ekspor APK pertama):
-## 1. Unggah dua file ke Google Drive:
-##    - manifest.json  (isi contoh di bawah)
-##    - game.pck       (hasil ekspor PCK dari Godot)
-## 2. Klik kanan kedua file di Drive -> Bagikan -> ubah akses menjadi
-##    "Siapa saja yang memiliki link" (Anyone with the link).
-## 3. Salin FILE_ID dari link berbagi. Link Drive bentuknya:
-##    https://drive.google.com/file/d/FILE_ID_DI_SINI/view?usp=sharing
-##    Bagian FILE_ID_DI_SINI itulah yang disalin.
-## 4. Tempel FILE_ID manifest.json ke MANIFEST_FILE_ID di bawah ini.
-##    URL .pck tidak perlu diisi di sini — launcher mengambilnya dari
-##    dalam manifest.json, jadi update berikutnya cukup ganti isi manifest.
+## Cara kerjanya:
+## - Launcher mengecek manifest.json dari repo GitHub (raw URL di bawah).
+## - Bila versi di manifest lebih baru, file game.pck diunduh dari
+##   GitHub Release, diverifikasi hash SHA-256 + magic "GDPC", lalu
+##   dimuat dengan ProjectSettings.load_resource_pack().
+## - APK cukup diinstal sekali; update konten berikutnya cukup lewat
+##   GitHub, tanpa install ulang aplikasi.
+##
+## Cara menerbitkan update berikutnya (tanpa install ulang APK):
+## 1. Ubah/tambah konten game.
+## 2. Ekspor .pck baru: Godot -> Project -> Export -> Android ->
+##    Export PCK/ZIP, atau headless:
+##    godot --headless --path . --export-pack "Android" game.pck
+## 3. Buat GitHub Release baru di repo ini, tag misalnya update-v1.0.2,
+##    unggah game.pck sebagai aset release.
+## 4. Perbarui update/manifest.json di repo: naikkan "version", ganti
+##    "pck_url" ke URL aset release baru, sesuaikan "size" dan "sha256"
+##    (hitung dengan: sha256sum game.pck), lalu commit/push ke main.
+## 5. Pemain membuka game -> update terunduh otomatis. Selesai.
 ##
 ## Isi manifest.json contoh:
 ## {
-##   "version": "1.1.0",
-##   "pck_url": "https://drive.google.com/uc?export=download&id=FILE_ID_PCK",
-##   "size": 12345678,
+##   "version": "1.0.2",
+##   "pck_url": "https://github.com/xsnatsuki/godot-world-toon/releases/download/update-v1.0.2/game.pck",
+##   "size": 123456,
 ##   "sha256": "hash_sha256_file_pck_dalam_hex"
 ## }
-##
-## Cara menerbitkan update berikutnya (tanpa install ulang APK):
-## 1. Ekspor .pck baru dari Godot (Project -> Export -> Export PCK/ZIP).
-## 2. Unggah .pck baru ke Drive, set berbagi "siapa saja yang memiliki link",
-##    salin FILE_ID barunya.
-## 3. Perbarui manifest.json: naikkan "version", ganti id di "pck_url",
-##    sesuaikan "size" dan "sha256". Unggah ulang manifest.json ke Drive
-##    (pakai "Kelola versi" / Manage versions agar FILE_ID manifest tetap sama,
-##    atau ganti MANIFEST_FILE_ID di config lalu ekspor APK baru — jadi
-##    lebih baik pakai Manage versions).
-## 4. Pemain membuka game -> update terunduh otomatis.
-##
-## Selama MANIFEST_FILE_ID masih placeholder, launcher melewati cek update
-## dan game versi lokal tetap bisa dimainkan.
 
-# <<< GANTI INI dengan FILE_ID manifest.json dari Google Drive kamu >>>
-const MANIFEST_FILE_ID := "GANTI_DENGAN_FILE_ID_MANIFEST_DARI_GOOGLE_DRIVE"
+# URL manifest update di GitHub (branch main, folder update/).
+const UPDATE_MANIFEST_URL := "https://raw.githubusercontent.com/xsnatsuki/godot-world-toon/main/update/manifest.json"
 
-# Template direct download link Google Drive.
-const DRIVE_DOWNLOAD_URL := "https://drive.google.com/uc?export=download&id=%s"
-
-# Versi konten yang ikut terbawa di dalam APK/PCK awal.
+# Versi konten yang ikut terbawa di dalam APK awal.
 const BUNDLED_VERSION := "1.0.0"
 
 # File penyimpanan versi + pck hasil unduhan di user://
@@ -56,8 +46,8 @@ const MAIN_SCENE := "res://main.tscn"
 
 
 static func manifest_url() -> String:
-	return DRIVE_DOWNLOAD_URL % MANIFEST_FILE_ID
+	return UPDATE_MANIFEST_URL
 
 
 static func is_configured() -> bool:
-	return not MANIFEST_FILE_ID.begins_with("GANTI_DENGAN") and MANIFEST_FILE_ID.length() > 10
+	return UPDATE_MANIFEST_URL.begins_with("https://")

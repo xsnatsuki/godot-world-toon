@@ -126,19 +126,19 @@ func _load_downloaded_pack() -> void:
 
 func _check_for_update() -> void:
 	if not UpdateConfig.is_configured():
-		_status.text = "Server update (Google Drive) belum diatur, main versi lokal yaa."
+		_status.text = "Server update belum diatur, main versi lokal yaa."
 		_progress.value = 100
 		_play_button.disabled = false
 		return
 	_status.text = "Mengecek update..."
 	_http = HTTPRequest.new()
 	_http.timeout = 20.0
-	_http.max_redirects = 8 # Google Drive direct link memakai redirect
+	_http.max_redirects = 8 # GitHub Release memakai redirect ke CDN
 	add_child(_http)
 	_http.request_completed.connect(_on_manifest_received)
 	var err := _http.request(UpdateConfig.manifest_url())
 	if err != OK:
-		_offline_fallback("Tidak bisa menghubungi Google Drive.")
+		_offline_fallback("Tidak bisa menghubungi GitHub.")
 
 
 func _offline_fallback(message: String) -> void:
@@ -151,11 +151,11 @@ func _on_manifest_received(result: int, response_code: int, _headers: PackedStri
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
 		_offline_fallback("Cek update gagal (offline?).")
 		return
-	# Jebakan Google Drive: bila file belum dibagikan publik atau kena
-	# halaman konfirmasi, yang kembali HTML, bukan JSON.
+	# Bila manifest belum ada / repo tidak bisa diakses, yang kembali
+	# bisa berupa HTML/teks error, bukan JSON.
 	var text := body.get_string_from_utf8().strip_edges()
 	if text.begins_with("<"):
-		_offline_fallback("Manifest di Drive belum bisa diakses publik.")
+		_offline_fallback("Manifest update di GitHub belum bisa diakses.")
 		return
 	var parsed: Variant = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
@@ -181,7 +181,7 @@ func _download_pack(pck_url: String) -> void:
 	_play_button.disabled = true
 	var http := HTTPRequest.new()
 	http.timeout = 0.0 # unduhan besar, jangan timeout
-	http.max_redirects = 8 # Google Drive direct link memakai redirect
+	http.max_redirects = 8 # GitHub Release memakai redirect ke CDN
 	http.download_file = UpdateConfig.DOWNLOADED_PCK + ".tmp"
 	add_child(http)
 	http.request_completed.connect(_on_pack_downloaded)
@@ -207,8 +207,7 @@ func _on_pack_downloaded(result: int, response_code: int, _headers: PackedString
 		DirAccess.remove_absolute(tmp_path)
 		_offline_fallback("Unduhan update gagal.")
 		return
-	# Jebakan Google Drive: file besar bisa kena halaman konfirmasi
-	# virus-scan, sehingga yang terunduh HTML, bukan .pck.
+	# Pastikan yang terunduh benar-benar .pck, bukan halaman error HTML.
 	# File .pck Godot diawali magic "GDPC"; selain itu anggap gagal.
 	var head := FileAccess.open(tmp_path, FileAccess.READ)
 	var magic := ""
@@ -217,7 +216,7 @@ func _on_pack_downloaded(result: int, response_code: int, _headers: PackedString
 		head.close()
 	if magic != "GDPC":
 		DirAccess.remove_absolute(tmp_path)
-		_offline_fallback("Unduhan dari Drive terhalang halaman konfirmasi.")
+		_offline_fallback("File update tidak valid (bukan .pck).")
 		return
 	# Verifikasi hash bila manifest menyediakannya.
 	var expected_hash := str(_manifest.get("sha256", "")).to_lower()

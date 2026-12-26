@@ -29,89 +29,54 @@ dari kode (`scripts/world.gd`), jadi gampang diubah-ubah.
 ## Struktur proyek
 
 - `launcher.tscn` + `scripts/launcher.gd` — layar pembuka + sistem update.
-- `scripts/update_config.gd` — **konfigurasi URL server update** (ubah di sini).
+- `scripts/update_config.gd` — **konfigurasi URL update GitHub** (ubah di sini).
+- `update/manifest.json` — manifest versi update yang dibaca launcher dari GitHub.
 - `main.tscn` + `scripts/world.gd` — world-nya, dibangun prosedural.
 - `scripts/player.gd` — pemain third-person.
 - `shaders/toon.gdshader` — shader toon (pencahayaan bertingkat + rim light).
 - `export_presets.cfg` — preset ekspor Android & Linux.
 
-## Launcher APK sekali instal + update di dalam game
+## Launcher APK sekali instal + update di dalam game (via GitHub)
 
 Idenya: APK cukup diinstal **sekali**. Setelah itu, update konten
-(scene, script, aset) diunduh dari dalam game sebagai file `.pck`,
-tanpa install ulang.
+(scene, script, aset) diunduh dari dalam game sebagai file `.pck`
+dari GitHub, tanpa install ulang aplikasi.
 
 Cara kerjanya saat game dibuka:
 
 1. Launcher memuat `user://update.pck` bila ada (hasil update sebelumnya).
-2. Launcher mengecek file manifest JSON dari Google Drive
-   (`MANIFEST_FILE_ID` di `scripts/update_config.gd`).
+2. Launcher mengecek manifest versi dari GitHub:
+   `https://raw.githubusercontent.com/xsnatsuki/godot-world-toon/main/update/manifest.json`
+   (URL-nya diatur di `scripts/update_config.gd`).
 3. Bila versi di manifest lebih baru dari versi lokal, `.pck` baru diunduh
-   dengan progress bar, hash SHA-256-nya diverifikasi bila manifest
-   menyediakannya, lalu dimuat dengan `ProjectSettings.load_resource_pack()`.
-4. Bila offline / server belum diatur / unduhan gagal, game tetap masuk
-   memakai versi lokal yang ada. Tidak akan terkunci di launcher.
+   dari GitHub Release dengan progress bar, hash SHA-256 dan magic `GDPC`
+   diverifikasi, lalu dimuat dengan `ProjectSettings.load_resource_pack()`.
+4. Bila offline / unduhan gagal, game tetap masuk memakai versi lokal
+   yang ada. Tidak akan terkunci di launcher.
 
-### Menyiapkan server update di Google Drive
+Manifest yang sedang aktif ada di `update/manifest.json` di repo ini:
 
-File update dihosting di Google Drive, launcher mengunduhnya lewat
-direct download link (`https://drive.google.com/uc?export=download&id=FILE_ID`).
-
-1. Unggah dua file ke Google Drive:
-   - `manifest.json` (contohnya ada di `manifest.contoh.json`)
-   - `game.pck` (hasil ekspor PCK dari Godot)
-2. Klik kanan kedua file di Drive → **Bagikan** → ubah akses menjadi
-   **"Siapa saja yang memiliki link"**.
-3. Salin FILE_ID dari link berbagi. Link Drive bentuknya
-   `https://drive.google.com/file/d/FILE_ID_DI_SINI/view?usp=sharing` —
-   bagian `FILE_ID_DI_SINI` itulah yang disalin.
-4. Isi `manifest.json`:
-   ```json
-   {
-     "version": "1.1.0",
-     "pck_url": "https://drive.google.com/uc?export=download&id=FILE_ID_PCK",
-     "size": 12345678,
-     "sha256": "hash_sha256_file_pck_dalam_hex"
-   }
-   ```
-   Hash bisa dihitung dengan `sha256sum game.pck`.
-5. Tempel FILE_ID **manifest.json** ke konstanta `MANIFEST_FILE_ID`
-   di `scripts/update_config.gd`, **sebelum** mengekspor APK pertama.
-   URL `.pck` tidak perlu masuk config — launcher mengambilnya dari
-   dalam manifest, jadi update berikutnya cukup mengubah manifest.
+```json
+{
+  "version": "1.0.1",
+  "pck_url": "https://github.com/xsnatsuki/godot-world-toon/releases/download/update-v1.0.1/game.pck",
+  "size": 113456,
+  "sha256": "cf98ec8b802e83d9184e8aa20ba13cb81c25d45a248288c020ac82b8e320f05d"
+}
+```
 
 ### Menerbitkan update berikutnya (tanpa install ulang APK)
 
 1. Ubah/tambah konten game sesukamu.
-2. Di Godot: **Project → Export → Android → Export PCK/ZIP…**
-   (ekspor `.pck`-nya saja, bukan APK).
-3. Unggah `.pck` baru ke Drive, set berbagi "siapa saja yang memiliki
-   link", salin FILE_ID barunya.
-4. Perbarui `manifest.json`: naikkan `version`, ganti id di `pck_url`,
-   sesuaikan `size` dan `sha256`. Unggah ulang manifest ke Drive memakai
-   **Kelola versi / Manage versions** supaya FILE_ID manifest tetap sama
-   (kalau FILE_ID manifest berubah, config di APK lama tidak akan
-   menemukannya dan perlu APK baru).
+2. Ekspor `.pck` baru saja (bukan APK):
+   - Di Godot: **Project → Export → Android → Export PCK/ZIP…**, atau
+   - Headless: `godot --headless --path . --export-pack "Android" game.pck`
+3. Buat **GitHub Release** baru di repo ini dengan tag, misalnya
+   `update-v1.0.2`, lalu unggah `game.pck` sebagai aset release.
+4. Perbarui `update/manifest.json`: naikkan `version`, ganti `pck_url`
+   ke URL aset release baru, sesuaikan `size` dan `sha256`
+   (hitung dengan `sha256sum game.pck`), lalu commit/push ke `main`.
 5. Pemain membuka game → update terunduh otomatis. Selesai. 🎉
-
-### Jebakan Google Drive (penting)
-
-- **Halaman konfirmasi virus-scan:** file besar (umumnya di atas
-  ±100 MB) yang diunduh dari Drive bisa disambut halaman konfirmasi
-  "tidak bisa memindai virus" alih-alih file-nya. File `.pck`
-  kecil-menengah umumnya aman lewat `uc?export=download`. Launcher
-  sudah memeriksa magic header `GDPC` pada hasil unduhan; bila yang
-  datang halaman HTML, update dibatalkan dan game tetap masuk versi
-  lokal — tidak rusak, hanya tidak ter-update. Jaga ukuran `.pck`
-  tetap kecil (kompres aset, hindari tekstur raksasa).
-- **Berbagi harus publik:** bila file belum "siapa saja yang memiliki
-  link", Drive mengembalikan halaman login HTML. Launcher mendeteksinya
-  dan jatuh ke versi lokal.
-- **Redirect:** direct link Drive memakai redirect; launcher sudah
-  mengizinkan sampai 8 redirect.
-- **Kuota unduhan Drive:** file yang sangat populer bisa kena batas
-  unduhan harian Drive. Untuk skala kecil/teman-teman sendiri aman;
-  kalau pemain sudah banyak, pindah ke hosting file biasa lebih stabil.
 
 ### Batasan yang perlu diketahui (jujur-jujuran)
 
@@ -122,7 +87,9 @@ direct download link (`https://drive.google.com/uc?export=download&id=FILE_ID`).
   APK baru yang diinstal ulang.
 - File `.pck` update harus diekspor dengan versi Godot yang sama dengan
   APK yang terinstal.
-- Link Drive sudah HTTPS; hash SHA-256 di manifest menjaga file
+- Repo harus publik (atau manifest + release bisa diakses tanpa login)
+  supaya launcher bisa mengunduhnya.
+- Link GitHub sudah HTTPS; hash SHA-256 di manifest menjaga file
   unduhan tidak tertukar/rusak.
 
 ## Ekspor APK Android
