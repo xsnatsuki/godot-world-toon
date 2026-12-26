@@ -1,14 +1,22 @@
-# 🌿 World Realistis — Godot 4 (v1.1.0)
+# 🌿 World MegaKit — Godot 4 (v1.2.0)
 
-World realistis: padang rumput bertekstur PBR, jalan kerikil, kolam air
-reflektif, pohon bertekstur daun asli yang bergoyang kena angin, batu dan
-tunggul model 3D asli, langit HDRI, fog atmosferik, dan matahari bergerak
-perlahan. Ada fisika beneran: peti kayu, tong anggur, dan bola batu bisa
-didorong dan dirobohkan; kolam memperlambat pemain; lari memakai stamina;
-apel dan kristal bisa dipungut dengan tombol **E** (penghitung di HUD).
-Aset eksternal CC0 dari Poly Haven — daftar lengkap di `assets/CREDITS.md`.
+World stylized cerah: desa medieval kecil (3 rumah rakitan modular,
+pagar kayu, gerobak, cerobong berasap) di padang rumput hijau dengan
+pohon pinus & pohon bengkok merah, bunga, jamur, kolam turquoise,
+jalan setapak krem berbatu pijakan, langit biru prosedural, fog tipis,
+dan matahari bergerak perlahan. Karakter pemainnya **Leviathan** —
+gadis berseragam sekolah bertopi telinga kucing dengan jangkar raksasa
+di punggung (mesh statis + animasi prosedural: bob, miring, squash,
+napas, jangkar bergoyang). Ada fisika beneran: peti kayu, tong anggur,
+dan bola batu bisa didorong dan dirobohkan; kolam memperlambat pemain;
+lari memakai stamina; apel dan kristal bisa dipungut dengan tombol
+**E** (penghitung di HUD). Aset MegaKit CC0 dari Quaternius + Leviathan
+aset milik Natsuki — daftar lengkap di `assets/CREDITS.md`.
+Kereta dari paket aset yang sama tidak dipakai.
 
-![World Realistis](screenshot.png)
+![World MegaKit](screenshot.png)
+
+![Loading screen](loading-screenshot.png)
 
 ## Cara menjalankan
 
@@ -38,7 +46,9 @@ Aset eksternal CC0 dari Poly Haven — daftar lengkap di `assets/CREDITS.md`.
 - `update/manifest.json` — manifest versi update yang dibaca launcher dari GitHub.
 - `main.tscn` + `scripts/world.gd` — world-nya, dibangun prosedural.
 - `scripts/player.gd` — pemain third-person.
-- `assets/` — tekstur PBR, model glTF, HDRI (CC0 Poly Haven, lihat `assets/CREDITS.md`).
+- `assets/megakit/` — model glTF Stylized Nature + Medieval Village MegaKit (Quaternius, CC0).
+- `assets/leviathan/` — mesh OBJ + tekstur Leviathan (aset milik Natsuki).
+- `assets/models/` — apel & tong Poly Haven CC0 (lihat `assets/CREDITS.md`).
 - `export_presets.cfg` — preset ekspor Android & Linux.
 
 ## Launcher APK sekali instal + update di dalam game (via GitHub)
@@ -63,10 +73,10 @@ Manifest yang sedang aktif ada di `update/manifest.json` di repo ini:
 
 ```json
 {
-  "version": "1.0.1",
-  "pck_url": "https://github.com/xsnatsuki/godot-world-toon/releases/download/update-v1.0.1/game.pck",
-  "size": 113456,
-  "sha256": "cf98ec8b802e83d9184e8aa20ba13cb81c25d45a248288c020ac82b8e320f05d"
+  "version": "1.2.0",
+  "pck_url": "https://github.com/xsnatsuki/godot-world-toon/releases/download/update-v1.2.0/game.pck",
+  "size": 17206704,
+  "sha256": "c09fcad6e2fa979d4467b3d62bb58f50548d93d160311505f4c41c18a6f00550"
 }
 ```
 
@@ -77,7 +87,7 @@ Manifest yang sedang aktif ada di `update/manifest.json` di repo ini:
    - Di Godot: **Project → Export → Android → Export PCK/ZIP…**, atau
    - Headless: `godot --headless --path . --export-pack "Android" game.pck`
 3. Buat **GitHub Release** baru di repo ini dengan tag, misalnya
-   `update-v1.0.2`, lalu unggah `game.pck` sebagai aset release.
+   `update-v1.2.1`, lalu unggah `game.pck` sebagai aset release.
 4. Perbarui `update/manifest.json`: naikkan `version`, ganti `pck_url`
    ke URL aset release baru, sesuaikan `size` dan `sha256`
    (hitung dengan `sha256sum game.pck`), lalu commit/push ke `main`.
@@ -130,6 +140,7 @@ dan `ACCESS_NETWORK_STATE` yang dibutuhkan launcher update.
 
 Semua ada di `scripts/world.gd`, misalnya:
 
-- Jumlah pohon: cari `while placed < 70`.
+- Jumlah pohon/tanaman: cari `_scatter(` di `_build_vegetation()`.
 - Warna rumput/langit: cari `_build_ground()` dan `_build_environment()`.
+- Rumah desa: `_house()` merakit dinding/atap modular MegaKit.
 - Seed acak: `_rng.seed = 20261226` — ganti angkanya, susunan world berubah.

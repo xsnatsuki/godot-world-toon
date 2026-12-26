@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="World Realistis"
-config/description="World realistis Godot 4: PBR, HDRI, fisika, update dalam game via GitHub."
+config/name="World MegaKit"
+config/description="World MegaKit Godot 4: desa medieval stylized, Leviathan, fisika, update dalam game via GitHub."
 run/main_scene="res://launcher.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"

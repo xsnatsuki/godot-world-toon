@@ -18,12 +18,19 @@ var _cam_yaw := 0.0
 var _cam_pitch := -0.13
 var _camera: Camera3D
 var _visual: Node3D
+var _anchor: Node3D
 var _walk_time := 0.0
+var _time := 0.0
+var _squash := 0.0
+var _was_on_floor := true
+var _prev_vy := 0.0
 
 
 func _ready() -> void:
 	_camera = get_node_or_null("Camera3D")
 	_visual = get_node_or_null("Visual")
+	if _visual:
+		_anchor = _visual.get_node_or_null("Anchor")
 	if DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
@@ -92,11 +99,33 @@ func _physics_process(delta: float) -> void:
 			if push.length() > 0.1:
 				(body as RigidBody3D).apply_central_impulse(push.normalized() * 2.6)
 
-	# Animasi jalan sederhana: badan naik-turun dan miring sedikit.
+	# Animasi prosedural Leviathan (mesh statis tanpa rig): bob + miring
+	# saat jalan/lari, napas halus saat diam, squash saat mendarat,
+	# stretch saat melompat, jangkar di punggung bergoyang.
+	_time += delta
 	if _visual:
-		var bob := sin(_walk_time * 2.0) * 0.06 if direction.length() > 0.05 and is_on_floor() else 0.0
+		var moving := direction.length() > 0.05
+		var grounded := is_on_floor()
+		if grounded and not _was_on_floor and _prev_vy < -3.0:
+			_squash = clampf(-_prev_vy * 0.035, 0.12, 0.3)
+		_was_on_floor = grounded
+		_prev_vy = velocity.y
+		_squash = move_toward(_squash, 0.0, delta * 1.6)
+		var stretch := clampf(velocity.y * 0.012, -0.06, 0.1) if not grounded else 0.0
+		var breathe := sin(_time * 1.8) * 0.012 if not moving and grounded else 0.0
+		var bob := absf(sin(_walk_time * 2.0)) * 0.09 if moving and grounded else 0.0
 		_visual.position.y = bob
-		_visual.rotation.z = sin(_walk_time) * 0.04 if direction.length() > 0.05 else 0.0
+		var sy := 1.0 - _squash + stretch + breathe
+		_visual.scale = Vector3(1.0 + _squash * 0.6, sy, 1.0 + _squash * 0.6)
+		var lean := 0.14 if moving and grounded else (0.06 if not grounded else 0.0)
+		if want_sprint and moving:
+			lean = 0.22
+		_visual.rotation.x = lerpf(_visual.rotation.x, lean, delta * 8.0)
+		_visual.rotation.z = sin(_walk_time) * 0.05 if moving and grounded else lerpf(_visual.rotation.z, 0.0, delta * 8.0)
+	if _anchor:
+		var sway := sin(_walk_time * 2.0) * 0.09 if direction.length() > 0.05 else sin(_time * 1.8) * 0.025
+		_anchor.rotation.z = 0.38 + sway
+		_anchor.rotation.x = -0.12 + cos(_walk_time * 2.0) * (0.05 if direction.length() > 0.05 else 0.0)
 
 	# Kamera third-person di belakang pemain.
 	if _camera:
