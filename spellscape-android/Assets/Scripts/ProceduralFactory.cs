@@ -12,6 +12,7 @@ using UnityEngine.Rendering;
 public static class ProceduralFactory
 {
     private static readonly Dictionary<string, Material> MatCache = new Dictionary<string, Material>();
+    private static readonly List<Material> _allMaterials = new List<Material>();
     private static readonly Dictionary<string, Mesh> MeshCache = new Dictionary<string, Mesh>();
     private static readonly Dictionary<PrimitiveType, Mesh> PrimMeshCache = new Dictionary<PrimitiveType, Mesh>();
     private static Font _builtinFont;
@@ -62,6 +63,7 @@ public static class ProceduralFactory
             m.SetColor("_EmissionColor", new Color(c.r * emissiveIntensity, c.g * emissiveIntensity, c.b * emissiveIntensity, 1f));
         }
         MatCache[key] = m;
+        RegisterMaterial(m);
         return m;
     }
 
@@ -89,6 +91,7 @@ public static class ProceduralFactory
         }
         catch (Exception) { /* shader variants without these properties still render opaque-ish */ }
         MatCache[key] = m;
+        RegisterMaterial(m);
         return m;
     }
 
@@ -106,6 +109,7 @@ public static class ProceduralFactory
             try { m.SetFloat("_Mode", 3f); m.EnableKeyword("_ALPHABLEND_ON"); m.renderQueue = (int)RenderQueue.Transparent; }
             catch (Exception) { }
         }
+        RegisterMaterial(m);
         return m;
     }
 
@@ -116,12 +120,46 @@ public static class ProceduralFactory
         if (sh == null) sh = Shader.Find("Standard");
         var m = new Material(sh);
         ApplyColor(m, c);
+        RegisterMaterial(m);
         return m;
     }
 
     private static string ColKey(Color c)
     {
         return c.r.ToString("F2") + "," + c.g.ToString("F2") + "," + c.b.ToString("F2") + "," + c.a.ToString("F2");
+    }
+
+    // ------------------------------------------------------------ registry (shader warmup)
+    private static void RegisterMaterial(Material m)
+    {
+        if (m != null) _allMaterials.Add(m);
+    }
+
+    /// Every material created so far (shared + unique). The loading screen
+    /// renders each one once so shader programs compile up front, spread
+    /// over frames with a real counter, instead of stalling first gameplay.
+    public static List<Material> AllMaterialsSnapshot()
+    {
+        var copy = new List<Material>(_allMaterials.Count);
+        for (int i = 0; i < _allMaterials.Count; i++)
+            if (_allMaterials[i] != null) copy.Add(_allMaterials[i]);
+        return copy;
+    }
+
+    /// Creates the cached shared assets (fonts, circle sprite, representative
+    /// materials) during the loading data stage so nothing hitches later.
+    public static void PrewarmData()
+    {
+        CircleSprite();
+        FontFor(0);
+        FontFor(1);
+        FontFor(2);
+        Mat(new Color(0.5f, 0.5f, 0.5f));
+        Mat(new Color(0.5f, 0.5f, 0.5f), true);
+        MatAlpha(new Color(1f, 1f, 1f), 0.5f);
+        MatWithTexture(WindowTexture(1), Color.white);
+        Shader skyShader = Shader.Find("Skybox/Procedural");
+        if (skyShader != null) RegisterMaterial(new Material(skyShader));
     }
 
     // ------------------------------------------------------------ textures
@@ -202,6 +240,7 @@ public static class ProceduralFactory
         if (repeat != 1f) m.mainTextureScale = new Vector2(repeat, repeat);
         ApplyColor(m, tint);
         MatCache[key] = m;
+        RegisterMaterial(m);
         return m;
     }
 

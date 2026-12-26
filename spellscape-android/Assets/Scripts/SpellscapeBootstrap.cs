@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 // SpellscapeBootstrap ----------------------------------------------------------
@@ -37,6 +38,8 @@ public class SpellscapeBootstrap : MonoBehaviour
     public SpellDef FrostNovaSpell { get { return _frostNova; } }
 
     private SpellDef[][] _spellSets;
+    private LoadingScreen _loading;
+    private bool _booted;
     private bool _uiRestoreHeld;
     private float _restoreHoldT;
     private float _rDownTime;
@@ -103,10 +106,49 @@ public class SpellscapeBootstrap : MonoBehaviour
 
         QualityIndex = PlayerPrefs.GetInt("spellscape_quality", Application.isMobilePlatform ? 1 : 2);
 
+        // Show the loading screen right away; all heavy construction now
+        // runs in BootSequence() across frames with real, counted progress.
+        var loadGo = new GameObject("LoadingScreen");
+        loadGo.transform.SetParent(transform, false);
+        _loading = loadGo.AddComponent<LoadingScreen>();
+    }
+
+    private static Light FindDirectionalLight()
+    {
+        var lights = FindObjectsOfType<Light>();
+        for (int i = 0; i < lights.Length; i++)
+            if (lights[i] != null && lights[i].type == LightType.Directional) return lights[i];
+        return null;
+    }
+
+    private void Start()
+    {
+        StartCoroutine(BootSequence());
+    }
+
+    private const int DataUnits = 9;
+
+    private static readonly string[] WorldStepKeys =
+        { "load_world_sky", "load_world_theme", "load_world_landmarks", "load_world_finish" };
+
+    // Staged boot: every unit below is real work (component creation, asset
+    // generation, one rendered warmup frame per material, one world phase),
+    // so the loading bar always shows done/total truthfully and only moves
+    // when a unit actually completes. Input is ignored until _booted.
+    private IEnumerator BootSequence()
+    {
+        _loading.SetProgress(0, 0, DataUnits);
+        yield return null;
+        int done = 0;
+
+        ApplyQuality(QualityIndex, false);
+        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
+
         // Sound first (its Awake publishes SoundFX.Instance).
         var soundGo = new GameObject("SoundRoot");
         soundGo.transform.SetParent(transform, false);
         soundGo.AddComponent<SoundFX>();
+        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
 
         // Player.
         var playerGo = new GameObject("Player");
@@ -114,6 +156,7 @@ public class SpellscapeBootstrap : MonoBehaviour
         playerGo.transform.position = new Vector3(0f, 1f, 16f);
         playerGo.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
         Player = playerGo.AddComponent<PlayerController>();
+        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
 
         // Camera (reuse the scene camera when there is one).
         GameObject camGo = Camera.main != null ? Camera.main.gameObject : null;
@@ -132,6 +175,7 @@ public class SpellscapeBootstrap : MonoBehaviour
         CameraRig.Sensitivity = PlayerPrefs.GetFloat("spellscape_sens", 1f);
         CameraRig.InvertY = PlayerPrefs.GetInt("spellscape_inverty", 0) != 0;
         Player.CameraRig = CameraRig;
+        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
 
         // Sun.
         SunLight = FindDirectionalLight();
@@ -145,40 +189,94 @@ public class SpellscapeBootstrap : MonoBehaviour
             SunLight.intensity = 1.1f;
             SunLight.shadows = LightShadows.Hard;
         }
+        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
 
-        // World + spells.
+        // World builder object (the world itself is built in the last stage).
         var worldGo = new GameObject("WorldBuilder");
         worldGo.transform.SetParent(transform, false);
         World = worldGo.AddComponent<WorldBuilder>();
+        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
 
+        // Spells.
         var spellGo = new GameObject("SpellSystem");
         spellGo.transform.SetParent(transform, false);
         Spells = spellGo.AddComponent<SpellSystem>();
         Spells.Player = Player;
         Spells.CameraRig = CameraRig;
+        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
 
-        // UI last: its Awake reads Language / set state from here.
+        // Shared procedural assets (fonts, sprite, representative materials)
+        // up front, instead of hitching the first frame that needs each one.
+        ProceduralFactory.PrewarmData();
+        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
+
+        // UI last in the data stage: its Awake reads Language / set state.
         var uiGo = new GameObject("MobileUI");
         uiGo.transform.SetParent(transform, false);
         UI = uiGo.AddComponent<MobileUI>();
         UI.Player = Player;
-
-        ApplyQuality(QualityIndex, false);
-        LoadWorldInternal(0, false);
         UI.RefreshSkillBar();
-    }
+        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
 
-    private static Light FindDirectionalLight()
-    {
-        var lights = FindObjectsOfType<Light>();
-        for (int i = 0; i < lights.Length; i++)
-            if (lights[i] != null && lights[i].type == LightType.Directional) return lights[i];
-        return null;
-    }
+        // Shader stage: render every registered material once (off-screen),
+        // spread over frames with a real warmed/total counter. This is the
+        // work the original build does in one blocking lump at ~99%.
+        yield return WarmupShadersRoutine();
 
-    private void Start()
-    {
+        // World stage: sky -> theme -> landmarks -> spawn, chunked.
+        WorldIndex = 0;
+        _loading.SetProgress(2, 0, 4, WorldStepKeys[0]);
+        yield return World.BuildAsync(WorldIndex, delegate (int step)
+        {
+            _loading.SetProgress(2, step + 1, 4, WorldStepKeys[Mathf.Clamp(step, 0, 3)]);
+        });
+        if (Player != null)
+        {
+            Player.SetSpawnPoint(World.SpawnPosition);
+            Player.Respawn();
+        }
+        if (CameraRig != null) CameraRig.SnapBehindPlayer();
+
+        _loading.Complete();
+        _booted = true;
+        yield return new WaitForSeconds(0.25f);
+        if (_loading != null) _loading.Dismiss();
         if (UI != null) UI.ShowToast(SpellscapeLocalizer.Get("welcome", Language));
+    }
+
+    private IEnumerator WarmupShadersRoutine()
+    {
+        var mats = ProceduralFactory.AllMaterialsSnapshot();
+        int total = mats.Count;
+        _loading.SetProgress(1, 0, total);
+        if (total == 0) yield break;
+
+        var root = new GameObject("ShaderWarmup");
+        var quadGo = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        quadGo.transform.SetParent(root.transform, false);
+        quadGo.transform.position = new Vector3(0f, -1000f, 0f);
+        quadGo.layer = 31;
+        var mr = quadGo.GetComponent<MeshRenderer>();
+
+        var camGo = new GameObject("ShaderWarmupCamera");
+        camGo.transform.SetParent(root.transform, false);
+        camGo.transform.position = new Vector3(0f, -1000f, -5f);
+        var cam = camGo.AddComponent<Camera>();
+        cam.cullingMask = 1 << 31;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = Color.black;
+        cam.nearClipPlane = 0.1f;
+        cam.farClipPlane = 10f;
+        cam.enabled = false;
+
+        for (int i = 0; i < total; i++)
+        {
+            mr.sharedMaterial = mats[i];
+            cam.Render();
+            _loading.SetProgress(1, i + 1, total);
+            yield return null;
+        }
+        Destroy(root);
     }
 
     private void OnDestroy()
@@ -334,7 +432,11 @@ public class SpellscapeBootstrap : MonoBehaviour
     private void ApplyQuality(int index, bool fromUser)
     {
         QualityIndex = Mathf.Clamp(index, 0, 2);
-        float scale = 1f;
+        // Internal render height per tier on phones (540p by default, the
+        // same class of cap the original applies via ?res=, but lower):
+        // a fixed 540-class buffer keeps mid-range phones at 60 fps.
+        // Desktop/editor keeps the native resolution for a crisp preview.
+        int[] targetHeights = { 405, 540, 720 };
         switch (QualityIndex)
         {
             case 0:
@@ -343,9 +445,7 @@ public class SpellscapeBootstrap : MonoBehaviour
                 QualitySettings.shadows = ShadowQuality.Disable;
                 QualitySettings.shadowDistance = 15f;
                 QualitySettings.pixelLightCount = 0;
-                QualitySettings.antiAliasing = 0;
                 QualitySettings.masterTextureLimit = 2;
-                scale = 0.6f;
                 break;
             case 1:
                 Application.targetFrameRate = 60;
@@ -353,9 +453,7 @@ public class SpellscapeBootstrap : MonoBehaviour
                 QualitySettings.shadows = ShadowQuality.HardOnly;
                 QualitySettings.shadowDistance = 35f;
                 QualitySettings.pixelLightCount = 1;
-                QualitySettings.antiAliasing = 0;
                 QualitySettings.masterTextureLimit = 1;
-                scale = 0.8f;
                 break;
             default:
                 Application.targetFrameRate = 60;
@@ -363,19 +461,18 @@ public class SpellscapeBootstrap : MonoBehaviour
                 QualitySettings.shadows = ShadowQuality.AllShadows;
                 QualitySettings.shadowDistance = 60f;
                 QualitySettings.pixelLightCount = 2;
-                QualitySettings.antiAliasing = Application.isMobilePlatform ? 0 : 2;
                 QualitySettings.masterTextureLimit = 0;
-                scale = 1f;
                 break;
         }
         QualitySettings.vSyncCount = 0;
+        QualitySettings.antiAliasing = 0; // off on every tier: MSAA is costly on phone GPUs
+        QualitySettings.resolutionScalingFixedDPIFactor = 1f; // devicePixelRatio := 1
 
-        // Cap the internal resolution on the phone (the original caps canvas
-        // height at 1080; phones get 60-80% of native by default instead).
         if (Application.isMobilePlatform && Screen.width > 0 && Screen.height > 0)
         {
-            int w = Mathf.Max(480, Mathf.RoundToInt(Screen.width * scale));
-            int h = Mathf.Max(270, Mathf.RoundToInt(Screen.height * scale));
+            float sc = Mathf.Min(1f, targetHeights[QualityIndex] / (float)Screen.height);
+            int w = Mathf.Max(320, Mathf.RoundToInt(Screen.width * sc));
+            int h = Mathf.Max(180, Mathf.RoundToInt(Screen.height * sc));
             Screen.SetResolution(w, h, true);
         }
     }
@@ -383,6 +480,7 @@ public class SpellscapeBootstrap : MonoBehaviour
     // ------------------------------------------------------------ keyboard + mouse routing
     private void Update()
     {
+        if (!_booted) return; // loading screen still running
         if (Spells == null || UI == null) return;
 
         if (Input.GetKeyDown(KeyCode.Escape))

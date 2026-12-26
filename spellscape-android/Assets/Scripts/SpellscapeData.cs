@@ -283,6 +283,14 @@ public static class SpellscapeLocalizer
         { "groundnormal",  new[] { "The ground settles back.", "地面が戻った。", "地面恢复原样。" } },
         { "restored",      new[] { "Scene restored.", "シーンを復旧しました。", "场景已恢复。" } },
         { "genesis",       new[] { "Genesis Tide rebuilds the shore…", "創世の潮が岸を再構築…", "创世之潮重建岸边…" } },
+        { "load_data",     new[] { "Loading data…", "データを読み込み中…", "正在载入数据…" } },
+        { "load_shaders",  new[] { "Compiling shaders", "シェーダーをコンパイル中", "正在编译着色器" } },
+        { "load_world",    new[] { "Preparing world", "ワールドを準備中", "正在准备世界" } },
+        { "load_world_sky", new[] { "Setting sky & light", "空と光を設定中", "设置天空与光照" } },
+        { "load_world_theme", new[] { "Building terrain", "地形を構築中", "正在构建地形" } },
+        { "load_world_landmarks", new[] { "Placing landmarks & bosses", "ランドマークとボスを配置中", "正在放置地标与首领" } },
+        { "load_world_finish", new[] { "Finalizing spawn", "スポーン地点を確定中", "正在确定出生点" } },
+        { "load_done",     new[] { "Ready!", "準備完了！", "准备完成！" } },
     };
 
     public static string Get(string key, int lang)

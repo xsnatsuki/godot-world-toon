@@ -66,9 +66,15 @@ Menu lain: **Spellscape → Apply Android Settings**, **Spellscape → Validate 
 ## Performa (target HP mid-range)
 
 - Kualitas **Low / Medium / High** (menu Settings): mengatur target FPS,
-  bayangan, tekstur, dan **persentase resolusi internal** layar
-  (60% / 80% / 100%) — build aslinya berat di HP karena ~500 shader program
-  dipanaskan saat loading; di sini hanya shader mobile bawaan.
+  bayangan, tekstur, dan **tinggi render internal** (405p / **540p** / 720p —
+  default Medium = 540p), antialias selalu mati, devicePixelRatio 1. Build
+  aslinya berat di HP karena ~500 shader program dipanaskan saat loading;
+  di sini hanya shader mobile bawaan, kompilasinya asinkron
+  (`asyncShaderCompilation`) dan di-warmup bertahap di layar loading.
+- **Layar loading bertahap** (seperti game lain): *Memuat data* →
+  *Kompilasi shader (terhitung per material)* → *Menyiapkan dunia*
+  (langit → terrain → landmark & boss → spawn), baru masuk game setelah
+  100% — persen selalu dari pekerjaan nyata, tidak pernah palsu/stuck.
 - Pool projectile/efek dipakai ulang (tanpa alokasi per tembakan),
   mesh rumput digabung jadi satu draw, material di-share.
 - Deteksi RAM otomatis menurunkan skala default di perangkat < 3 GB.
@@ -80,6 +86,7 @@ Assets/
   Scenes/Spellscape.unity     scene utama (kamera, cahaya, bootstrap)
   Scripts/
     SpellscapeBootstrap.cs    perakit utama + routing input keyboard
+    LoadingScreen.cs            layar loading bertahap (persen nyata per tahap)
     PlayerController.cs       karakter (HeroMotion/Vitals), gerak & terbang
     RoamCamera.cs             kamera orbit orang-ketiga
     WorldBuilder.cs           bangun dunia aktif + landmark + restore

@@ -22,6 +22,7 @@ public static class SpellscapeAndroidBuild
         PlayerSettings.companyName = "xsnatsuki";
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, BundleId);
         PlayerSettings.Android.bundleVersionCode = 1;
+        PlayerSettings.asyncShaderCompilation = true; // off-load shader program compilation where the platform allows
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);

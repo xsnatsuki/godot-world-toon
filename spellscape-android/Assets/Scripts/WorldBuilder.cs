@@ -65,6 +65,15 @@ public partial class WorldBuilder : MonoBehaviour
     // ------------------------------------------------------------ build entry
     public void Build(int worldIndex)
     {
+        var e = BuildAsync(worldIndex, null);
+        while (e.MoveNext()) { }
+    }
+
+    /// Chunked build for the loading screen: each phase is a real sub-step
+    /// (sky -> theme -> landmarks -> spawn) reported via onSubstep(0..3) so
+    /// the loading bar reflects honest progress instead of one long hitch.
+    public System.Collections.IEnumerator BuildAsync(int worldIndex, System.Action<int> onSubstep)
+    {
         if (_root != null)
         {
             _root.gameObject.SetActive(false);
@@ -90,6 +99,8 @@ public partial class WorldBuilder : MonoBehaviour
         ApplyEnvironment(def);
         _groundRoot = new GameObject("GroundRoot").transform;
         _groundRoot.SetParent(_root, false);
+        if (onSubstep != null) onSubstep(0);
+        yield return null;
 
         switch (def.Index)
         {
@@ -102,10 +113,16 @@ public partial class WorldBuilder : MonoBehaviour
             case 6: BuildAureole(def, rnd); break;
             default: BuildCity(def, rnd, true, false); break;
         }
-
         if (!def.IsRing) BuildBoundaryMountains(def, rnd);
+        if (onSubstep != null) onSubstep(1);
+        yield return null;
+
         BuildLandmarks(def);
+        if (onSubstep != null) onSubstep(2);
+        yield return null;
+
         SpawnPosition = new Vector3(0f, LocalFloorY(0f) + 0.2f, 16f);
+        if (onSubstep != null) onSubstep(3);
     }
 
     private void ApplyEnvironment(WorldDef def)

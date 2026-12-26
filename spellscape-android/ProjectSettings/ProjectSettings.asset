@@ -51,6 +51,7 @@ PlayerSettings:
   stripEngineCode: 1
   enableNativePlatformBackendsForNewInputSystem: 1
   useLazyShaderVariantCollection: 0
+  asyncShaderCompilation: 1
   shaderVariantCollectionExport: {fileID: 0}
   actionOnDotNetUnhandledException: 7
   enableInternalProfiler: 0
