@@ -11,6 +11,8 @@ const GRAVITY := 22.0
 
 var touch_move := Vector2.ZERO
 var touch_jump := false
+var stamina := 100.0
+var in_water := false
 
 var _cam_yaw := 0.0
 var _cam_pitch := -0.13
@@ -55,7 +57,14 @@ func _physics_process(delta: float) -> void:
 	if direction.length() > 1.0:
 		direction = direction.normalized()
 
-	var speed := SPRINT_SPEED if Input.is_action_pressed("sprint") else SPEED
+	var want_sprint := Input.is_action_pressed("sprint") and direction.length() > 0.05
+	if want_sprint and stamina > 1.0:
+		stamina = maxf(0.0, stamina - delta * 22.0)
+	else:
+		stamina = minf(100.0, stamina + delta * 14.0)
+	var speed := SPRINT_SPEED if (want_sprint and stamina > 1.0) else SPEED
+	if in_water:
+		speed *= 0.45
 	if direction.length() > 0.05:
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
@@ -73,6 +82,15 @@ func _physics_process(delta: float) -> void:
 	touch_jump = false
 
 	move_and_slide()
+	# Dorong benda fisika (peti/tong/bola) saat menabraknya.
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i)
+		var body := col.get_collider()
+		if body is RigidBody3D:
+			var push := -col.get_normal()
+			push.y = 0.0
+			if push.length() > 0.1:
+				(body as RigidBody3D).apply_central_impulse(push.normalized() * 2.6)
 
 	# Animasi jalan sederhana: badan naik-turun dan miring sedikit.
 	if _visual:

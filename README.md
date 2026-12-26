@@ -1,10 +1,14 @@
-# 🌸 World Toon — Godot 4
+# 🌿 World Realistis — Godot 4 (v1.1.0)
 
-World datar style toon ala Genshin Impact: padang rumput luas, jalan setapak
-melengkung, bukit hijau, gunung biru-ungu bersalju, pohon toon dan sakura,
-batu, semak, bunga warna-warni, awan putih yang bergerak pelan, langit biru
-cerah, dan matahari dengan bayangan lembut. Seluruh world dibangun prosedural
-dari kode (`scripts/world.gd`), jadi gampang diubah-ubah.
+World realistis: padang rumput bertekstur PBR, jalan kerikil, kolam air
+reflektif, pohon bertekstur daun asli yang bergoyang kena angin, batu dan
+tunggul model 3D asli, langit HDRI, fog atmosferik, dan matahari bergerak
+perlahan. Ada fisika beneran: peti kayu, tong anggur, dan bola batu bisa
+didorong dan dirobohkan; kolam memperlambat pemain; lari memakai stamina;
+apel dan kristal bisa dipungut dengan tombol **E** (penghitung di HUD).
+Aset eksternal CC0 dari Poly Haven — daftar lengkap di `assets/CREDITS.md`.
+
+![World Realistis](screenshot.png)
 
 ## Cara menjalankan
 
@@ -19,7 +23,8 @@ dari kode (`scripts/world.gd`), jadi gampang diubah-ubah.
 | Tombol | Fungsi |
 |---|---|
 | W A S D / tombol panah | Jalan |
-| Shift | Lari |
+| Shift | Lari (memakai stamina) |
+| E | Pungut item di dekat pemain |
 | Space | Lompat |
 | Mouse | Putar kamera |
 | Esc | Lepas mouse |
@@ -33,7 +38,7 @@ dari kode (`scripts/world.gd`), jadi gampang diubah-ubah.
 - `update/manifest.json` — manifest versi update yang dibaca launcher dari GitHub.
 - `main.tscn` + `scripts/world.gd` — world-nya, dibangun prosedural.
 - `scripts/player.gd` — pemain third-person.
-- `shaders/toon.gdshader` — shader toon (pencahayaan bertingkat + rim light).
+- `assets/` — tekstur PBR, model glTF, HDRI (CC0 Poly Haven, lihat `assets/CREDITS.md`).
 - `export_presets.cfg` — preset ekspor Android & Linux.
 
 ## Launcher APK sekali instal + update di dalam game (via GitHub)

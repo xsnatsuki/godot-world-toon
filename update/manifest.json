@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "pck_url": "https://github.com/xsnatsuki/godot-world-toon/releases/download/update-v1.0.1/game.pck",
-  "size": 113456,
-  "sha256": "cf98ec8b802e83d9184e8aa20ba13cb81c25d45a248288c020ac82b8e320f05d"
+  "version": "1.1.0",
+  "pck_url": "https://github.com/xsnatsuki/godot-world-toon/releases/download/update-v1.1.0/game.pck",
+  "size": 64511784,
+  "sha256": "f354915a85b19b72655f24e462c4cf93406f33804deeac11160bef6e354f0b40"
 }

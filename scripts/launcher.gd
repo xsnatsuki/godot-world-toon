@@ -17,11 +17,23 @@ var _version_label: Label
 var _http: HTTPRequest
 var _manifest: Dictionary = {}
 var _downloading := false
+var _tips_label: Label
+var _tip_index := 0
+const TIPS := [
+	"Tips: dorong peti dan tong, semuanya benda fisika beneran!",
+	"Tips: tekan E dekat apel atau kristal untuk memungutnya.",
+	"Tips: berenang di kolam bikin jalan lebih lambat.",
+	"Tips: lari pakai Shift, tapi stamina bisa habis.",
+	"Tips: update game terunduh otomatis dari GitHub, tanpa install ulang.",
+]
 
 
 func _ready() -> void:
 	_build_ui()
 	# Mode screenshot untuk pengujian: langsung masuk game.
+	if "--eva-loading-shot" in OS.get_cmdline_user_args():
+		_loading_shot()
+		return
 	if "--eva-screenshot" in OS.get_cmdline_user_args():
 		_enter_game.call_deferred()
 		return
@@ -30,22 +42,18 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0.45, 0.75, 1.0)
+	# Latar loading screen: screenshot world realistis + gelap tipis.
+	var bg := TextureRect.new()
+	if ResourceLoader.exists("res://screenshot.png"):
+		bg.texture = load("res://screenshot.png")
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-
-	# Bukit dekoratif sederhana di bagian bawah layar.
-	var hill := ColorRect.new()
-	hill.color = Color(0.35, 0.75, 0.42)
-	hill.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	hill.offset_top = -150
-	add_child(hill)
-	var hill2 := ColorRect.new()
-	hill2.color = Color(0.25, 0.65, 0.36)
-	hill2.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	hill2.offset_top = -90
-	add_child(hill2)
+	var shade := ColorRect.new()
+	shade.color = Color(0.03, 0.06, 0.1, 0.45)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(shade)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -56,7 +64,7 @@ func _build_ui() -> void:
 	center.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "🌸 World Toon 🌸"
+	title.text = "🌿 World Realistis 🌿"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 64)
 	title.add_theme_color_override("font_color", Color.WHITE)
@@ -66,7 +74,7 @@ func _build_ui() -> void:
 	vbox.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Petualangan di padang rumput toon"
+	subtitle.text = "Padang rumput realistis, fisika, dan petualangan"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 24)
 	subtitle.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
@@ -96,6 +104,20 @@ func _build_ui() -> void:
 	var btn_center := CenterContainer.new()
 	btn_center.add_child(_play_button)
 	vbox.add_child(btn_center)
+
+	_tips_label = Label.new()
+	_tips_label.text = TIPS[0]
+	_tips_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tips_label.add_theme_font_size_override("font_size", 18)
+	_tips_label.add_theme_color_override("font_color", Color(1, 0.96, 0.82, 0.95))
+	vbox.add_child(_tips_label)
+	var tip_timer := Timer.new()
+	tip_timer.wait_time = 3.5
+	tip_timer.autostart = true
+	tip_timer.timeout.connect(func() -> void:
+		_tip_index = (_tip_index + 1) % TIPS.size()
+		_tips_label.text = TIPS[_tip_index])
+	add_child(tip_timer)
 
 	_version_label = Label.new()
 	_version_label.text = "Versi " + _local_version()
@@ -258,4 +280,36 @@ func _compare_versions(a: String, b: String) -> int:
 
 
 func _enter_game() -> void:
-	get_tree().change_scene_to_file(UpdateConfig.MAIN_SCENE)
+	# Loading screen nyata: muat scene utama di thread latar.
+	_play_button.disabled = true
+	_status.text = "Memuat world..."
+	_progress.value = 0
+	var err := ResourceLoader.load_threaded_request(UpdateConfig.MAIN_SCENE)
+	if err != OK:
+		get_tree().change_scene_to_file(UpdateConfig.MAIN_SCENE)
+		return
+	while true:
+		var progress: Array = []
+		var status := ResourceLoader.load_threaded_get_status(UpdateConfig.MAIN_SCENE, progress)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			_progress.value = 100
+			var scene: PackedScene = ResourceLoader.load_threaded_get(UpdateConfig.MAIN_SCENE)
+			get_tree().change_scene_to_packed(scene)
+			return
+		elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			get_tree().change_scene_to_file(UpdateConfig.MAIN_SCENE)
+			return
+		if progress.size() > 0:
+			_progress.value = float(progress[0]) * 100.0
+		await get_tree().process_frame
+
+
+func _loading_shot() -> void:
+	_status.text = "Memuat world..."
+	_progress.value = 62
+	await get_tree().create_timer(1.2).timeout
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("res://loading-screenshot.png")
+	print("[launcher] loading screenshot tersimpan")
+	get_tree().quit()
