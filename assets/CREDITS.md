@@ -14,14 +14,25 @@ Tekstur MegaKit diturunkan ke maks 512px supaya ukuran game ringan di Android.
 
 ## Leviathan — aset milik Natsuki (dari Google Drive pribadi)
 
-- `leviathan/` — mesh OBJ statis karakter Leviathan (body01, clothes01,
-  hair, face, eyes) + senjata jangkar (weapon01) dan tekstur albedo PNG-nya,
-  diambil dari paket Drive milik Natsuki. Kereta/gerbong/rel dari paket yang
-  sama **tidak dipakai** atas permintaan Natsuki.
-- Catatan jujur: mesh ini **tanpa rig/bone weights**. Rig + animasi aslinya
-  ada di bundle Unity mentah di paket Drive dan belum terkonversi ke Godot,
-  jadi di game Leviathan dianimasikan prosedural (bob, miring, squash,
-  napas, jangkar bergoyang).
+- `leviathan/leviathan.glb` — mesh Leviathan (body01, clothes01, hair,
+  face, eyes) dari paket Drive milik Natsuki, di-skin ulang ke skeleton
+  Universal Animation Library. Senjata jangkar `weapon01` tetap mesh OBJ.
+  Kereta/gerbong/rel dari paket yang sama **tidak dipakai** atas permintaan
+  Natsuki.
+- Catatan jujur: rig + animasi asli Leviathan ada di bundle Unity mentah
+  (`.ys`) yang terenkripsi (Unity CN AssetBundle encryption, tanpa kunci
+  di paket), jadi belum bisa dikonversi langsung. Animasi lari + lompat
+  yang dipakai berasal dari Universal Animation Library di Drive Natsuki
+  (lihat di bawah); hanya run + jump yang dipakai, sisanya logic + fisika.
+
+## Universal Animation Library — Quaternius (CC0 1.0)
+
+- Skeleton + animasi `Sprint_Loop` (run), `Jump_Start`, `Jump_Loop`,
+  `Jump_Land` dari **Universal Animation Library** (versi Standard,
+  format glTF Unreal-Godot root-motion), diambil dari Google Drive
+  Natsuki. Root motion run: 5,5 m per siklus 0,667 detik (8,25 m/detik);
+  `speed_scale` animasi diselaraskan dengan kecepatan nyata karakter
+  supaya langkah cocok dengan jarak tempuh di world.
 
 ## Poly Haven (CC0 1.0) — sisa dari v1.1.0
 

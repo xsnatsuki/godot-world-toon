@@ -1,4 +1,4 @@
-# 🌿 World MegaKit — Godot 4 (v1.2.0)
+# 🌿 World MegaKit — Godot 4 (v1.2.100)
 
 World stylized cerah: desa medieval kecil (3 rumah rakitan modular,
 pagar kayu, gerobak, cerobong berasap) di padang rumput hijau dengan
@@ -6,8 +6,9 @@ pohon pinus & pohon bengkok merah, bunga, jamur, kolam turquoise,
 jalan setapak krem berbatu pijakan, langit biru prosedural, fog tipis,
 dan matahari bergerak perlahan. Karakter pemainnya **Leviathan** —
 gadis berseragam sekolah bertopi telinga kucing dengan jangkar raksasa
-di punggung (mesh statis + animasi prosedural: bob, miring, squash,
-napas, jangkar bergoyang). Ada fisika beneran: peti kayu, tong anggur,
+di punggung (ber-rig: animasi lari + lompat asli dari Universal
+Animation Library, langkah tersinkron dengan kecepatan di world;
+idle/transisi/pendaratan diatur logic + fisika). Ada fisika beneran: peti kayu, tong anggur,
 dan bola batu bisa didorong dan dirobohkan; kolam memperlambat pemain;
 lari memakai stamina; apel dan kristal bisa dipungut dengan tombol
 **E** (penghitung di HUD). Aset MegaKit CC0 dari Quaternius + Leviathan
@@ -47,7 +48,8 @@ Kereta dari paket aset yang sama tidak dipakai.
 - `main.tscn` + `scripts/world.gd` — world-nya, dibangun prosedural.
 - `scripts/player.gd` — pemain third-person.
 - `assets/megakit/` — model glTF Stylized Nature + Medieval Village MegaKit (Quaternius, CC0).
-- `assets/leviathan/` — mesh OBJ + tekstur Leviathan (aset milik Natsuki).
+- `assets/leviathan/` — `leviathan.glb` ber-rig (mesh Leviathan + skeleton &
+  animasi run/jump Universal Animation Library) + jangkar weapon01.
 - `assets/models/` — apel & tong Poly Haven CC0 (lihat `assets/CREDITS.md`).
 - `export_presets.cfg` — preset ekspor Android & Linux.
 
@@ -73,10 +75,10 @@ Manifest yang sedang aktif ada di `update/manifest.json` di repo ini:
 
 ```json
 {
-  "version": "1.2.0",
-  "pck_url": "https://github.com/xsnatsuki/godot-world-toon/releases/download/update-v1.2.0/game.pck",
-  "size": 17206704,
-  "sha256": "c09fcad6e2fa979d4467b3d62bb58f50548d93d160311505f4c41c18a6f00550"
+  "version": "1.2.100",
+  "pck_url": "https://github.com/xsnatsuki/godot-world-toon/releases/download/update-v1.2.100/game.pck",
+  "size": 17797720,
+  "sha256": "5aa03bd0779b73f8567f5287150f414a0691cb757f7aebc47fc423bfb7aae3cf"
 }
 ```
 
@@ -144,3 +146,10 @@ Semua ada di `scripts/world.gd`, misalnya:
 - Warna rumput/langit: cari `_build_ground()` dan `_build_environment()`.
 - Rumah desa: `_house()` merakit dinding/atap modular MegaKit.
 - Seed acak: `_rng.seed = 20261226` — ganti angkanya, susunan world berubah.
+
+## Skema versi
+
+Versi ditulis tiga angka di belakang, contoh `1.2.100`. Setiap update
+naik satu: `1.2.101`, `1.2.102`, … sampai `1.2.999`; update berikutnya
+`1.3.0`, lalu `1.3.1`, `1.3.2`, dan seterusnya. Launcher membandingkan
+versi secara numerik per komponen (bukan string), jadi skema ini aman.

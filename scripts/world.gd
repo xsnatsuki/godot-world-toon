@@ -1,5 +1,5 @@
 extends Node3D
-## World MegaKit v1.2.0 — tema stylized cerah dari Stylized Nature MegaKit +
+## World MegaKit v1.2.100 — tema stylized cerah dari Stylized Nature MegaKit +
 ## Medieval Village MegaKit (Quaternius, CC0) dan karakter Leviathan
 ## (aset milik Natsuki, lihat assets/CREDITS.md). Langit prosedural biru
 ## cerah, desa medieval kecil, kolam turquoise, fisika RigidBody3D
@@ -642,14 +642,12 @@ func _build_player() -> void:
 	visual.name = "Visual"
 	visual.rotation.y = PI # menghadap desa (-Z) saat spawn
 	_player.add_child(visual)
-	# Leviathan dari mesh OBJ statis (tanpa rig): body/clothes/hair/face/eyes
-	# menyatu di ruang yang sama, tinggi asli ~2,25 -> skala 0,78 = ~1,75m.
-	var model := Node3D.new()
+	# Leviathan ber-rig (leviathan.glb): mesh Leviathan di-skin ke skeleton
+	# Universal Animation Library, hanya animasi run + jump yang dibawa.
+	# Sisanya (idle/transisi/pendaratan) diatur logic + fisika di player.gd.
+	var model: Node3D = load("res://assets/leviathan/leviathan.glb").instantiate()
 	model.name = "Model"
-	model.scale = Vector3.ONE * 0.78
 	visual.add_child(model)
-	for part in [["body01", "body01"], ["clothes01", "clothes01"], ["hair", "hair01"], ["face", "face01"], ["eyes", "face01"]]:
-		model.add_child(_leviathan_part(part[0], part[1]))
 	# Jangkar raksasa di punggung, pivot di tengah biar bisa bergoyang.
 	var anchor := Node3D.new()
 	anchor.name = "Anchor"
@@ -843,11 +841,35 @@ func _take_screenshot() -> void:
 		_player.set("_cam_yaw", PI + 0.35)
 		visual.rotation.y = PI
 		(_player.get_node("Camera3D") as Camera3D).fov = 26.0
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(1.2).timeout
+	var shot_name := "screenshot.png"
+	if "--eva-run" in OS.get_cmdline_user_args() or "--eva-jump" in OS.get_cmdline_user_args():
+		# Pose verifikasi animasi: kamera samping dekat, karakter di jalan.
+		_player.position = Vector3(0.0, 0.2, 14)
+		_player.set("_cam_yaw", PI / 2.0)
+		_player.set("_cam_pitch", -0.02)
+		visual.rotation.y = PI
+		_player.set_physics_process(false)
+		var anim := _player.get_node("Visual").find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if "--eva-run" in OS.get_cmdline_user_args():
+			shot_name = "run-screenshot.png"
+			_player.call("_set_state", "run")
+			if anim:
+				anim.speed_scale = 1.0
+				anim.seek(0.45, true)
+		else:
+			shot_name = "jump-screenshot.png"
+			_player.position.y = 1.6
+			_player.call("_set_state", "jump_loop")
+			if anim:
+				anim.seek(0.5, true)
+		await get_tree().create_timer(0.25).timeout
+	else:
+		await get_tree().create_timer(1.3).timeout
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
-	if img.save_png("res://screenshot.png") != OK:
-		img.save_png("user://screenshot.png")
+	if img.save_png("res://" + shot_name) != OK:
+		img.save_png("user://" + shot_name)
 	print("[world] screenshot tersimpan")
 	get_tree().quit()
 

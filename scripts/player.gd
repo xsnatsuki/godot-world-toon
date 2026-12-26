@@ -4,8 +4,15 @@ extends CharacterBody3D
 ## Di layar sentuh (Android): drag untuk memutar kamera, tombol sentuh
 ## ditangani UI di world.gd lewat variabel touch_move / touch_jump.
 
-const SPEED := 7.0
-const SPRINT_SPEED := 11.0
+const SPEED := 6.2
+const SPRINT_SPEED := 9.2
+# Animasi run asli (Sprint_Loop, Universal Animation Library): root motion
+# 5,5 m per siklus 0,667 dtk = 8,25 m/dtk. speed_scale animasi selalu
+# = kecepatan horizontal nyata / 8,25 supaya langkah cocok dengan jarak
+# tempuh di world (tidak ada foot sliding).
+const RUN_ANIM_SPEED := 8.25
+const RUN_CYCLE := 0.667
+const RUN_STRIDE := 5.5
 const JUMP_VELOCITY := 7.5
 const GRAVITY := 22.0
 
@@ -24,6 +31,12 @@ var _time := 0.0
 var _squash := 0.0
 var _was_on_floor := true
 var _prev_vy := 0.0
+var _anim: AnimationPlayer
+var _skeleton: Skeleton3D
+var _state := "idle" # idle | run | jump_start | jump_loop | jump_land
+var _land_time := 0.0
+var _coyote := 0.0
+var _jump_buffer := 0.0
 
 
 func _ready() -> void:
@@ -31,6 +44,13 @@ func _ready() -> void:
 	_visual = get_node_or_null("Visual")
 	if _visual:
 		_anchor = _visual.get_node_or_null("Anchor")
+		_anim = _visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		_skeleton = _visual.find_child("Skeleton3D", true, false) as Skeleton3D
+	if _anim:
+		for anim_name in _anim.get_animation_list():
+			var a := _anim.get_animation(anim_name)
+			a.loop_mode = Animation.LOOP_LINEAR if anim_name.ends_with("run") else Animation.LOOP_NONE
+		_apply_idle_pose()
 	if DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
@@ -72,21 +92,30 @@ func _physics_process(delta: float) -> void:
 	var speed := SPRINT_SPEED if (want_sprint and stamina > 1.0) else SPEED
 	if in_water:
 		speed *= 0.45
+	var accel := 26.0 if is_on_floor() else 9.0
 	if direction.length() > 0.05:
-		velocity.x = direction.x * speed
-		velocity.z = direction.z * speed
+		velocity.x = move_toward(velocity.x, direction.x * speed, accel * delta)
+		velocity.z = move_toward(velocity.z, direction.z * speed, accel * delta)
 		# Badan menghadap arah jalan, berputar halus.
 		var target_yaw := atan2(direction.x, direction.z)
 		if _visual:
 			_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, delta * 10.0)
-		_walk_time += delta * speed * 1.6
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, speed * delta * 4.0)
-		velocity.z = move_toward(velocity.z, 0.0, speed * delta * 4.0)
+		var decel := 30.0 if is_on_floor() else 4.0
+		velocity.x = move_toward(velocity.x, 0.0, decel * delta)
+		velocity.z = move_toward(velocity.z, 0.0, decel * delta)
 
-	if (Input.is_action_just_pressed("jump") or touch_jump) and is_on_floor():
-		velocity.y = JUMP_VELOCITY
+	_coyote = 0.12 if is_on_floor() else maxf(0.0, _coyote - delta)
+	if Input.is_action_just_pressed("jump") or touch_jump:
+		_jump_buffer = 0.14
+	else:
+		_jump_buffer = maxf(0.0, _jump_buffer - delta)
 	touch_jump = false
+	if _jump_buffer > 0.0 and _coyote > 0.0:
+		velocity.y = JUMP_VELOCITY
+		_jump_buffer = 0.0
+		_coyote = 0.0
+		_set_state("jump_start")
 
 	move_and_slide()
 	# Dorong benda fisika (peti/tong/bola) saat menabraknya.
@@ -99,33 +128,51 @@ func _physics_process(delta: float) -> void:
 			if push.length() > 0.1:
 				(body as RigidBody3D).apply_central_impulse(push.normalized() * 2.6)
 
-	# Animasi prosedural Leviathan (mesh statis tanpa rig): bob + miring
-	# saat jalan/lari, napas halus saat diam, squash saat mendarat,
-	# stretch saat melompat, jangkar di punggung bergoyang.
+	# Animasi: HANYA run + jump dari paket animasi yang dipakai.
+	# Idle, transisi, dan pendaratan diatur logic + fisika di sini.
 	_time += delta
+	var h_speed := Vector2(velocity.x, velocity.z).length()
+	var grounded := is_on_floor()
+	if grounded and not _was_on_floor and _prev_vy < -2.5:
+		_squash = clampf(-_prev_vy * 0.03, 0.1, 0.26)
+		_land_time = 0.28
+		_set_state("jump_land")
+	_was_on_floor = grounded
+	_prev_vy = velocity.y
+	_squash = move_toward(_squash, 0.0, delta * 1.8)
+	_land_time = maxf(0.0, _land_time - delta)
+	if _anim:
+		if not grounded:
+			if velocity.y > 1.2:
+				if _state != "jump_start":
+					_set_state("jump_start")
+			elif _state != "jump_loop":
+				_set_state("jump_loop")
+		elif _land_time > 0.0:
+			pass # jump_land diputar sampai selesai, lalu logic mengambil alih
+		elif h_speed > 0.4:
+			if _state != "run":
+				_set_state("run")
+			# Sinkronisasi langkah: skala kecepatan animasi mengikuti
+			# kecepatan nyata karakter di world.
+			_anim.speed_scale = clampf(h_speed / RUN_ANIM_SPEED, 0.35, 1.6)
+		else:
+			if _state != "idle":
+				_state = "idle"
+				# Idle dari logic: pose santai diatur kode, napas dari skala.
+				_apply_idle_pose()
 	if _visual:
-		var moving := direction.length() > 0.05
-		var grounded := is_on_floor()
-		if grounded and not _was_on_floor and _prev_vy < -3.0:
-			_squash = clampf(-_prev_vy * 0.035, 0.12, 0.3)
-		_was_on_floor = grounded
-		_prev_vy = velocity.y
-		_squash = move_toward(_squash, 0.0, delta * 1.6)
-		var stretch := clampf(velocity.y * 0.012, -0.06, 0.1) if not grounded else 0.0
-		var breathe := sin(_time * 1.8) * 0.012 if not moving and grounded else 0.0
-		var bob := absf(sin(_walk_time * 2.0)) * 0.09 if moving and grounded else 0.0
-		_visual.position.y = bob
-		var sy := 1.0 - _squash + stretch + breathe
-		_visual.scale = Vector3(1.0 + _squash * 0.6, sy, 1.0 + _squash * 0.6)
-		var lean := 0.14 if moving and grounded else (0.06 if not grounded else 0.0)
-		if want_sprint and moving:
-			lean = 0.22
-		_visual.rotation.x = lerpf(_visual.rotation.x, lean, delta * 8.0)
-		_visual.rotation.z = sin(_walk_time) * 0.05 if moving and grounded else lerpf(_visual.rotation.z, 0.0, delta * 8.0)
+		var breathe := sin(_time * 1.8) * 0.012 if _state == "idle" else 0.0
+		_visual.position.y = 0.0
+		_visual.scale = Vector3(1.0 + _squash * 0.55, 1.0 - _squash + breathe, 1.0 + _squash * 0.55)
+		# Kemiringan badan mengikuti akselerasi/kecepatan (logic fisika).
+		var lean := clampf(h_speed / SPRINT_SPEED, 0.0, 1.0) * 0.10 if grounded else clampf(-velocity.y * 0.012, -0.08, 0.14)
+		_visual.rotation.x = lerpf(_visual.rotation.x, lean, delta * 7.0)
+		_visual.rotation.z = lerpf(_visual.rotation.z, 0.0, delta * 7.0)
 	if _anchor:
-		var sway := sin(_walk_time * 2.0) * 0.09 if direction.length() > 0.05 else sin(_time * 1.8) * 0.025
+		var sway := sin(_time * (2.0 + h_speed * 0.55)) * (0.03 + h_speed * 0.008)
 		_anchor.rotation.z = 0.38 + sway
-		_anchor.rotation.x = -0.12 + cos(_walk_time * 2.0) * (0.05 if direction.length() > 0.05 else 0.0)
+		_anchor.rotation.x = -0.12 + cos(_time * (2.0 + h_speed * 0.55)) * 0.04
 
 	# Kamera third-person di belakang pemain.
 	if _camera:
@@ -138,3 +185,48 @@ func _physics_process(delta: float) -> void:
 		var target := global_position + Vector3.UP * 1.8
 		_camera.global_position = target + offset
 		_camera.look_at(target, Vector3.UP)
+
+
+func _play(anim_name: String, blend: float) -> void:
+	if not _anim:
+		return
+	for candidate in _anim.get_animation_list():
+		if candidate.ends_with(anim_name):
+			_anim.play(candidate, blend)
+			return
+
+
+func _set_state(next: String) -> void:
+	_state = next
+	match next:
+		"run":
+			_play("run", 0.16)
+		"jump_start":
+			_play("jump_start", 0.08)
+			_anim.speed_scale = 2.1 # fase takeoff mengikuti fisika lompat
+		"jump_loop":
+			_play("jump_loop", 0.14)
+			_anim.speed_scale = 1.0
+		"jump_land":
+			_play("jump_land", 0.07)
+			_anim.speed_scale = 2.4 # pendaratan singkat, lalu kembali ke logic
+
+
+func _apply_idle_pose() -> void:
+	# Pose diam murni logic (bukan animasi luar): hentikan AnimationPlayer,
+	# turunkan lengan dari T-pose, sedikit tekuk siku, badan tegak santai.
+	if _anim:
+		_anim.stop()
+	if not _skeleton:
+		return
+	_skeleton.reset_bone_poses()
+	for side in ["l", "r"]:
+		var sign := -1.0 if side == "l" else 1.0
+		var upper := _skeleton.find_bone("upperarm_" + side)
+		if upper >= 0:
+			var rest := _skeleton.get_bone_rest(upper).basis.get_rotation_quaternion()
+			_skeleton.set_bone_pose_rotation(upper, Quaternion(Vector3.BACK, sign * 1.32) * rest)
+		var lower := _skeleton.find_bone("lowerarm_" + side)
+		if lower >= 0:
+			var rest_l := _skeleton.get_bone_rest(lower).basis.get_rotation_quaternion()
+			_skeleton.set_bone_pose_rotation(lower, Quaternion(Vector3.RIGHT, -0.28) * rest_l)
