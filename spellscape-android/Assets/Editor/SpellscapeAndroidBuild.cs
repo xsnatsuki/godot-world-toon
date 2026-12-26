@@ -1,4 +1,6 @@
+using System;
 using System.IO;
+using System.Security.Cryptography;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -83,5 +85,44 @@ public static class SpellscapeAndroidBuild
             "Scene present: " + sceneOk + "\nScripts: " + scriptCount +
             "\nProduct: " + PlayerSettings.productName + " " + PlayerSettings.bundleVersion +
             "\nBuild scenes: " + EditorBuildSettings.scenes.Length, "OK");
+    }
+
+    [MenuItem("Spellscape/Build Update Bundle")]
+    private static void BuildUpdateBundle()
+    {
+        string contentDir = Path.Combine(Application.dataPath, "StreamingAssets", "UpdateContent");
+        Directory.CreateDirectory(contentDir);
+        string versionPath = Path.Combine(contentDir, "gameversion.txt");
+        File.WriteAllText(versionPath, PlayerSettings.bundleVersion + "\n");
+        AssetDatabase.Refresh();
+
+        string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds"));
+        Directory.CreateDirectory(outDir);
+        var builds = new[]
+        {
+            new AssetBundleBuild
+            {
+                assetBundleName = "spellscape-update.bundle",
+                assetNames = new[] { "Assets/StreamingAssets/UpdateContent/gameversion.txt" },
+            },
+        };
+        BuildPipeline.BuildAssetBundles(outDir, builds, BuildAssetBundleOptions.None, BuildTarget.Android);
+        string bundlePath = Path.Combine(outDir, "spellscape-update.bundle");
+        if (!File.Exists(bundlePath))
+        {
+            Debug.LogError("[Spellscape] Update bundle was not created.");
+            return;
+        }
+        long size = new FileInfo(bundlePath).Length;
+        string sha;
+        using (var sha256 = SHA256.Create())
+        using (var fs = File.OpenRead(bundlePath))
+            sha = BitConverter.ToString(sha256.ComputeHash(fs)).Replace("-", "").ToLowerInvariant();
+        Debug.Log("[Spellscape] Update bundle v" + PlayerSettings.bundleVersion + " ready:\n" + bundlePath +
+                  "\nsize=" + size + "\nsha256=" + sha +
+                  "\nNext: create a GitHub Release, attach the bundle, then fill spellscape-android/version.json.");
+        EditorUtility.DisplayDialog("Spellscape Update Bundle",
+            "Bundle built (v" + PlayerSettings.bundleVersion + ")\nsize: " + size + "\nsha256: " + sha +
+            "\n\nUpload it as a GitHub Release asset, then update version.json.", "OK");
     }
 }

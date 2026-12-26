@@ -29,15 +29,27 @@ public class LoadingScreen : MonoBehaviour
         BuildUi();
     }
 
-    /// Stage 0 = data (0-25%), 1 = shaders (25-85%), 2 = world (85-100%).
-    /// done/total are real completed units of that stage.
+    /// Stage 0 = update check (0-10%), 1 = data (10-30%), 2 = shaders
+    /// (30-85%), 3 = world (85-100%). done/total are real completed units.
     public void SetProgress(int stage, int done, int total, string labelKeyOverride = null)
     {
         float frac = total > 0 ? Mathf.Clamp01((float)done / total) : 1f;
+        SetStageFraction(stage, frac, labelKeyOverride, done, total);
+    }
+
+    public void SetStageFraction(int stage, float frac, string labelKeyOverride = null)
+    {
+        SetStageFraction(stage, frac, labelKeyOverride, 0, 0);
+    }
+
+    private void SetStageFraction(int stage, float frac, string labelKeyOverride, int done, int total)
+    {
+        frac = Mathf.Clamp01(frac);
         float pct;
         string key;
-        if (stage <= 0) { pct = frac * 25f; key = "load_data"; }
-        else if (stage == 1) { pct = 25f + frac * 60f; key = "load_shaders"; }
+        if (stage <= 0) { pct = frac * 10f; key = "load_update_check"; }
+        else if (stage == 1) { pct = 10f + frac * 20f; key = "load_data"; }
+        else if (stage == 2) { pct = 30f + frac * 55f; key = "load_shaders"; }
         else { pct = 85f + frac * 15f; key = "load_world"; }
         if (!string.IsNullOrEmpty(labelKeyOverride)) key = labelKeyOverride;
         Apply(pct, key, done, total);

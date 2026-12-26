@@ -39,6 +39,7 @@ public class SpellscapeBootstrap : MonoBehaviour
 
     private SpellDef[][] _spellSets;
     private LoadingScreen _loading;
+    private GameUpdater _updater;
     private bool _booted;
     private bool _uiRestoreHeld;
     private float _restoreHoldT;
@@ -111,6 +112,13 @@ public class SpellscapeBootstrap : MonoBehaviour
         var loadGo = new GameObject("LoadingScreen");
         loadGo.transform.SetParent(transform, false);
         _loading = loadGo.AddComponent<LoadingScreen>();
+
+        // Launcher updater (stage 0 of the loading screen): checks the
+        // GitHub version manifest, downloads + hash-verifies any update,
+        // and always falls back to the local version on failure.
+        var updGo = new GameObject("GameUpdater");
+        updGo.transform.SetParent(transform, false);
+        _updater = updGo.AddComponent<GameUpdater>();
     }
 
     private static Light FindDirectionalLight()
@@ -137,18 +145,28 @@ public class SpellscapeBootstrap : MonoBehaviour
     // when a unit actually completes. Input is ignored until _booted.
     private IEnumerator BootSequence()
     {
-        _loading.SetProgress(0, 0, DataUnits);
+        // Stage 0: launcher update check (never blocks the game; any failure
+        // continues with the last local version).
+        _loading.SetProgress(0, 0, 1);
+        if (_updater != null)
+        {
+            yield return _updater.Run(delegate (float f, string key)
+            {
+                _loading.SetStageFraction(0, f, key);
+            });
+        }
+        _loading.SetProgress(1, 0, DataUnits);
         yield return null;
         int done = 0;
 
         ApplyQuality(QualityIndex, false);
-        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
+        done++; _loading.SetProgress(1, done, DataUnits); yield return null;
 
         // Sound first (its Awake publishes SoundFX.Instance).
         var soundGo = new GameObject("SoundRoot");
         soundGo.transform.SetParent(transform, false);
         soundGo.AddComponent<SoundFX>();
-        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
+        done++; _loading.SetProgress(1, done, DataUnits); yield return null;
 
         // Player.
         var playerGo = new GameObject("Player");
@@ -156,7 +174,7 @@ public class SpellscapeBootstrap : MonoBehaviour
         playerGo.transform.position = new Vector3(0f, 1f, 16f);
         playerGo.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
         Player = playerGo.AddComponent<PlayerController>();
-        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
+        done++; _loading.SetProgress(1, done, DataUnits); yield return null;
 
         // Camera (reuse the scene camera when there is one).
         GameObject camGo = Camera.main != null ? Camera.main.gameObject : null;
@@ -175,7 +193,7 @@ public class SpellscapeBootstrap : MonoBehaviour
         CameraRig.Sensitivity = PlayerPrefs.GetFloat("spellscape_sens", 1f);
         CameraRig.InvertY = PlayerPrefs.GetInt("spellscape_inverty", 0) != 0;
         Player.CameraRig = CameraRig;
-        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
+        done++; _loading.SetProgress(1, done, DataUnits); yield return null;
 
         // Sun.
         SunLight = FindDirectionalLight();
@@ -189,13 +207,13 @@ public class SpellscapeBootstrap : MonoBehaviour
             SunLight.intensity = 1.1f;
             SunLight.shadows = LightShadows.Hard;
         }
-        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
+        done++; _loading.SetProgress(1, done, DataUnits); yield return null;
 
         // World builder object (the world itself is built in the last stage).
         var worldGo = new GameObject("WorldBuilder");
         worldGo.transform.SetParent(transform, false);
         World = worldGo.AddComponent<WorldBuilder>();
-        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
+        done++; _loading.SetProgress(1, done, DataUnits); yield return null;
 
         // Spells.
         var spellGo = new GameObject("SpellSystem");
@@ -203,12 +221,12 @@ public class SpellscapeBootstrap : MonoBehaviour
         Spells = spellGo.AddComponent<SpellSystem>();
         Spells.Player = Player;
         Spells.CameraRig = CameraRig;
-        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
+        done++; _loading.SetProgress(1, done, DataUnits); yield return null;
 
         // Shared procedural assets (fonts, sprite, representative materials)
         // up front, instead of hitching the first frame that needs each one.
         ProceduralFactory.PrewarmData();
-        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
+        done++; _loading.SetProgress(1, done, DataUnits); yield return null;
 
         // UI last in the data stage: its Awake reads Language / set state.
         var uiGo = new GameObject("MobileUI");
@@ -216,7 +234,7 @@ public class SpellscapeBootstrap : MonoBehaviour
         UI = uiGo.AddComponent<MobileUI>();
         UI.Player = Player;
         UI.RefreshSkillBar();
-        done++; _loading.SetProgress(0, done, DataUnits); yield return null;
+        done++; _loading.SetProgress(1, done, DataUnits); yield return null;
 
         // Shader stage: render every registered material once (off-screen),
         // spread over frames with a real warmed/total counter. This is the
@@ -225,10 +243,10 @@ public class SpellscapeBootstrap : MonoBehaviour
 
         // World stage: sky -> theme -> landmarks -> spawn, chunked.
         WorldIndex = 0;
-        _loading.SetProgress(2, 0, 4, WorldStepKeys[0]);
+        _loading.SetProgress(3, 0, 4, WorldStepKeys[0]);
         yield return World.BuildAsync(WorldIndex, delegate (int step)
         {
-            _loading.SetProgress(2, step + 1, 4, WorldStepKeys[Mathf.Clamp(step, 0, 3)]);
+            _loading.SetProgress(3, step + 1, 4, WorldStepKeys[Mathf.Clamp(step, 0, 3)]);
         });
         if (Player != null)
         {
@@ -242,13 +260,17 @@ public class SpellscapeBootstrap : MonoBehaviour
         yield return new WaitForSeconds(0.25f);
         if (_loading != null) _loading.Dismiss();
         if (UI != null) UI.ShowToast(SpellscapeLocalizer.Get("welcome", Language));
+        if (UI != null && _updater != null && GameUpdater.UpdatedThisRun)
+            UI.ShowToast(string.Format(SpellscapeLocalizer.Get("updatedto", Language), GameUpdater.RemoteVersion));
+        else if (UI != null && _updater != null && GameUpdater.NeedsNewerLauncher)
+            UI.ShowToast(SpellscapeLocalizer.Get("load_update_needsapk", Language));
     }
 
     private IEnumerator WarmupShadersRoutine()
     {
         var mats = ProceduralFactory.AllMaterialsSnapshot();
         int total = mats.Count;
-        _loading.SetProgress(1, 0, total);
+        _loading.SetProgress(2, 0, total);
         if (total == 0) yield break;
 
         var root = new GameObject("ShaderWarmup");
@@ -273,7 +295,7 @@ public class SpellscapeBootstrap : MonoBehaviour
         {
             mr.sharedMaterial = mats[i];
             cam.Render();
-            _loading.SetProgress(1, i + 1, total);
+            _loading.SetProgress(2, i + 1, total);
             yield return null;
         }
         Destroy(root);

@@ -291,6 +291,13 @@ public static class SpellscapeLocalizer
         { "load_world_landmarks", new[] { "Placing landmarks & bosses", "ランドマークとボスを配置中", "正在放置地标与首领" } },
         { "load_world_finish", new[] { "Finalizing spawn", "スポーン地点を確定中", "正在确定出生点" } },
         { "load_done",     new[] { "Ready!", "準備完了！", "准备完成！" } },
+        { "load_update_check", new[] { "Checking for updates…", "アップデートを確認中…", "正在检查更新…" } },
+        { "load_update_downloading", new[] { "Downloading update…", "アップデートをダウンロード中…", "正在下载更新…" } },
+        { "load_update_current", new[] { "Up to date", "最新です", "已是最新版本" } },
+        { "load_update_done", new[] { "Update installed", "アップデート適用済み", "更新安装完成" } },
+        { "load_update_offline", new[] { "Offline — playing local version", "オフライン — ローカル版を起動", "离线 — 运行本地版本" } },
+        { "load_update_needsapk", new[] { "Update available — please install the new app version", "アップデートあり — 新しいアプリ版を取得してください", "有可用更新 — 请安装新版本应用" } },
+        { "updatedto",     new[] { "Updated to v{0}!", "v{0} に更新しました！", "已更新到 v{0}！" } },
     };
 
     public static string Get(string key, int lang)

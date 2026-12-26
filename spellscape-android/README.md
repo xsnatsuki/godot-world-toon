@@ -27,7 +27,7 @@ Menu editor: **Spellscape → Build Android APK (Debug)**
 - Untuk rilis: matikan *Development* di `SpellscapeAndroidBuild.cs`
   dan aktifkan `buildAppBundle` bila ingin format AAB.
 
-Menu lain: **Spellscape → Apply Android Settings**, **Spellscape → Validate Project**.
+Menu lain: **Spellscape → Apply Android Settings**, **Spellscape → Validate Project**, **Spellscape → Build Update Bundle** (paket update data).
 
 ## Kontrol
 
@@ -75,6 +75,13 @@ Menu lain: **Spellscape → Apply Android Settings**, **Spellscape → Validate 
   *Kompilasi shader (terhitung per material)* → *Menyiapkan dunia*
   (langit → terrain → landmark & boss → spawn), baru masuk game setelah
   100% — persen selalu dari pekerjaan nyata, tidak pernah palsu/stuck.
+- **Launcher + update dalam game**: pertama kali dibuka game mengecek
+  manifest versi di GitHub (`version.json` via raw.githubusercontent.com);
+  bila ada versi baru, file update (GitHub Release asset) diunduh dengan
+  progress nyata, diverifikasi SHA-256, disimpan lokal, lalu dipakai.
+  Offline/gagal unduh → otomatis menjalankan versi lokal terakhir, tidak
+  pernah terkunci. Pola sama dengan launcher Godot. Detail:
+  `Docs/LAUNCHER-UPDATE.md`.
 - Pool projectile/efek dipakai ulang (tanpa alokasi per tembakan),
   mesh rumput digabung jadi satu draw, material di-share.
 - Deteksi RAM otomatis menurunkan skala default di perangkat < 3 GB.
