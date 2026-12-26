@@ -1,0 +1,163 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 24
+  productGUID: 7b639efe27d766efd586e8c5138e0942
+  AndroidProfiler: 0
+  defaultScreenOrientation: 4
+  targetDevice: 2
+  useOnDemandRendering: 0
+  accelerometerAcceleration: 0.2
+  companyName: xsnatsuki
+  productName: Spellscape
+  defaultCursorShown: 1
+  m_AssociatedObjects: []
+  splashScreenBackgroundColor: {r: 0.015686275, g: 0.023529412, b: 0.050980393, a: 1}
+  showUnitySplashScreen: 0
+  showUnitySplashLogo: 0
+  m_SplashScreenOverlayAnimation: 0
+  splashScreenAnimation: 1
+  splashScreenLogoStyle: 0
+  splashScreenDrawMode: 0
+  m_SplashScreenBackgroundAnimationZoom: 1
+  m_SplashScreenLogoAnimationZoom: 1
+  m_SplashScreenBackgroundAspectRatio: 0
+  m_SplashScreenBackgroundSize: 0
+  m_SplashScreenLogoAspectRatio: 0
+  m_SplashScreenLogoSize: 0
+  splashScreenBackgroundSource: 1
+  m_SplashScreenBackgroundSource: 1
+  splashScreenBackground: {fileID: 0}
+  splashScreenBackgroundDark: {fileID: 0}
+  splashScreenLogo: {fileID: 0}
+  splashScreenLogoDark: {fileID: 0}
+  m_SplashScreenAnimationBackgroundSource: 1
+  defaultScreenWidth: 1280
+  defaultScreenHeight: 720
+  m_StereoRenderingPath: 0
+  m_ActiveColorSpace: 1
+  androidStartInFullscreen: 1
+  androidRenderOutsideSafeArea: 0
+  defaultIsNativeResolution: 1
+  macRetinaSupport: 1
+  runInBackground: 0
+  captureSingleScreen: 0
+  muteOtherAudioSources: 0
+  Prepare IOS For Recording: 0
+  usePlayerLog: 1
+  forceSingleInstance: 0
+  stripEngineCode: 1
+  enableNativePlatformBackendsForNewInputSystem: 1
+  useLazyShaderVariantCollection: 0
+  shaderVariantCollectionExport: {fileID: 0}
+  actionOnDotNetUnhandledException: 7
+  enableInternalProfiler: 0
+  retainStereoContainerHDR: 0
+  enableUsdz: 0
+  enableHaptics: 1
+  disableDepthAndStencilBuffers: 0
+  allowedExperimentalRenderingFeatures: {}
+  m_BuildTargetIcons: []
+  m_BuildTargetPlatformIcons: []
+  m_BuildTargetBatching: []
+  m_BuildTargetGraphicsJobs: []
+  m_BuildTargetGraphicsAPIs: []
+  m_BuildTargetVRSettings: []
+  m_DefaultVRDevice: []
+  platformVRDisabledAssets: {}
+  m_BuildTargetGroupLightmaps: []
+  hmiLoadingImage: {fileID: 0}
+  m_BuildPlayerData: {}
+  useHDRDisplay: 0
+  colorSpace: 1
+  androidDisplayOptions: 0
+  bundleVersion: 0.1.0
+  AndroidBundleVersionCode: 1
+  AndroidMinSdkVersion: 26
+  AndroidTargetSdkVersion: 0
+  AndroidPreferredInstallLocation: 1
+  AndroidTargetArchitectures: 2
+  AndroidIsGame: 1
+  AndroidEnableTango: 0
+  androidUseSwappy: 1
+  AndroidLaunchActivityName: com.unity3d.player.UnityPlayerActivity
+  androidStartInFullscreen: 1
+  androidRenderOutsideSafeArea: 0
+  androidPresentMode: 0
+  stripUnusedMeshComponents: 1
+  iPhoneStrippingLevel: 1
+  iPhoneSdkVersion: 988
+  iOSTargetOSVersionString: 12.0
+  tvOSSdkVersion: 988
+  tvOSTargetOSVersionString: 12.0
+  VisionOSAppIcons: []
+  VisionOSTargetOSVersionString: 1.0
+  macOSTargetOSVersionString: 10.13
+  templatePackageId: com.unity.template.3d@8.1.3
+  activeInputHandler: 0
+  scriptingBackend:
+    Android: 1
+  il2cppCompilerConfiguration: {}
+  managedStrippingLevel:
+    Android: 1
+  incrementalIl2cppBuild: {}
+  suppressCommonWarnings: 1
+  allowUnsafeCode: 0
+  additionalCompilerArguments: {}
+  platformArchitecture: {}
+  scriptingDefineSymbols: {}
+  additionalIl2CppArgs: ""
+  assemblyStrippingLevel: {}
+  enableRoslynAnalyzers: 1
+  isWsaHolographicRemotingEnabled: 0
+  wsaSubtarget: 3
+  wsaResourceFiles: []
+  wsaAllowDummyUwpFallback: 0
+  metroInput: 0
+  metroPackageName: ""
+  metroPackageVersion: 0.0.0.0
+  metroCertificateThumbprint: ""
+  metroTileShortName: ""
+  metroTileShowName: 0
+  metroTileLogo: {guid: 0000000000000000b000000000000000, type: 0}
+  metroTileLogoOffline: {guid: 0000000000000000b000000000000000, type: 0}
+  metroTileBackgroundColor: {r: 0.13725491, g: 0.19215687, b: 0.23529412, a: 0}
+  metroPackageCertificateName: ""
+  metroCertificateSubject: ""
+  metroProductName: ""
+  metroPublisherDisplayName: ""
+  metroLogo: {guid: 0000000000000000b000000000000000, type: 0}
+  metroPackagePublisher: ""
+  metroLogoLarge: {guid: 0000000000000000b000000000000000, type: 0}
+  metroLogoSmall: {guid: 0000000000000000b000000000000000, type: 0}
+  metroLogo144: {guid: 0000000000000000b000000000000000, type: 0}
+  metroLogo71: {guid: 0000000000000000b000000000000000, type: 0}
+  metroSplashScreenLogo: {guid: 0000000000000000b000000000000000, type: 0}
+  metroSplashScreenBackgroundColor: {r: 0.0627451, g: 0.078431375, b: 0.09411765, a: 0}
+  metroApplicationDescription: ""
+  metroApplicationId: ""
+  metroClientSecretId: ""
+  metroAuthenticationPackageFamilyName: ""
+  metroCapabilities: []
+  uwpBuildType: 0
+  uwpBuildVersion: 0
+  uwpSdkVersion: 0
+  uwpCertificateStore: 0
+  uwpProjectionAcceptsUnsafeModule: 0
+  uwpLaunchTileIcon: {guid: 0000000000000000b000000000000000, type: 0}
+  uwpSplashScreenIcon: {guid: 0000000000000000b000000000000000, type: 0}
+  uwpManifestFormat: 0
+  uwpManifestName: ""
+  uwpManifestPublisher: ""
+  uwpManifestPublisherDisplayName: ""
+  uwpManifestVersion: 0.0.0.0
+  uwpManifestMinVersion: 0.0.0.0
+  uwpManifestMaxVersionTested: 0.0.0.0
+  uwpManifestDescription: ""
+  uwpManifestCertify: 0
+  uwpManifestPackageIdentity: ""
+  metroTileForegroundText: 0
+  metroTileBackgroundColorDark: {r: 0.19607843, g: 0.23921569, b: 0.27843138, a: 0}
+  metroTileBackgroundColorLight: {r: 0.71764707, g: 0.7647059, b: 0.80784315, a: 0}
