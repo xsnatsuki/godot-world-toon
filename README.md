@@ -1,19 +1,39 @@
-# 🌿 World MegaKit — Godot 4 (v1.2.100)
+# ⚡ World MegaKit — Godot 4 (v1.2.101)
 
-World stylized cerah: desa medieval kecil (3 rumah rakitan modular,
-pagar kayu, gerobak, cerobong berasap) di padang rumput hijau dengan
-pohon pinus & pohon bengkok merah, bunga, jamur, kolam turquoise,
-jalan setapak krem berbatu pijakan, langit biru prosedural, fog tipis,
-dan matahari bergerak perlahan. Karakter pemainnya **Leviathan** —
-gadis berseragam sekolah bertopi telinga kucing dengan jangkar raksasa
-di punggung (ber-rig: animasi lari + lompat asli dari Universal
-Animation Library, langkah tersinkron dengan kecepatan di world;
-idle/transisi/pendaratan diatur logic + fisika). Ada fisika beneran: peti kayu, tong anggur,
-dan bola batu bisa didorong dan dirobohkan; kolam memperlambat pemain;
-lari memakai stamina; apel dan kristal bisa dipungut dengan tombol
-**E** (penghitung di HUD). Aset MegaKit CC0 dari Quaternius + Leviathan
-aset milik Natsuki — daftar lengkap di `assets/CREDITS.md`.
-Kereta dari paket aset yang sama tidak dipakai.
+World stylized dengan visual mengikuti referensi **Zenless Zone Zero**
+dan kamera dekat ala **Genshin Impact**: desa medieval kecil (3 rumah
+rakitan modular, pagar kayu, gerobak, cerobong berasap) di padang rumput
+dengan pohon MegaKit, kolam turquoise, dan langit biru. Karakter
+pemainnya **Leviathan** — gadis berseragam sekolah bertopi telinga
+kucing, tanpa senjata jangkar di punggung (dihilangkan di v1.2.101).
+Animasinya full body dari Universal Animation Library:
+idle → walk → jog → sprint → jump, blend halus, tangan berayun
+berlawanan kaki, langkah tersinkron kecepatan di world. Ada fisika
+beneran: peti, tong, dan bola bisa didorong; kolam memperlambat;
+sprint memakai stamina; apel/kristal dipungut dengan **E**.
+Aset MegaKit CC0 dari Quaternius + Leviathan aset milik Natsuki —
+daftar lengkap di `assets/CREDITS.md`. Kereta tidak dipakai.
+
+## Referensi visual & parameter (v1.2.101)
+
+Bukan tebakan — parameter diambil dari referensi nyata:
+
+- **Kamera Genshin**: Default Camera Distance Genshin 4,5–6,0
+  (Genshin Impact Wiki, halaman Settings); di sini jarak bawaan
+  **5,4 m**, FOV **52°**, pivot setinggi dada (1,55 m), offset bahu
+  kanan **0,55 m**, smoothing follow, spring-arm raycast anti tembus
+  pohon/rumah, zoom scroll/cubit 2,6–7,5 m. Karakter ~1/3 tinggi layar.
+- **Shader ZZZ**: toon lighting bertingkat lit/shallow/shadow bands,
+  outline, dan rim light (analisis shader ZZZ: HJT_Shaders, profil
+  Zenless Zone Zero). Di sini: `DIFFUSE_TOON` + `SPECULAR_TOON`,
+  rim 0,55, outline inverted-hull nyaris hitam
+  (`shaders/outline.gdshader`, lebar 0,012) di karakter + model.
+- **Palet/UI ZZZ**: panel nyaris hitam, huruf lemon-kuning, aksen
+  acid-lime, sudut tegas, bayangan keras tanpa blur (analisis desain
+  UI ZZZ: designbycurio). HUD + loading screen memakai palet itu;
+  rumput hijau lebih dalam, kontras 1,12, saturasi 1,05, fog kebiruan.
+- Jujur soal batas: aset MegaKit lowpoly tidak akan jadi persis ZZZ —
+  yang disamakan adalah shading, outline, rim, palet, kamera, dan UI.
 
 ![World MegaKit](screenshot.png)
 
@@ -32,7 +52,8 @@ Kereta dari paket aset yang sama tidak dipakai.
 | Tombol | Fungsi |
 |---|---|
 | W A S D / tombol panah | Jalan |
-| Shift | Lari (memakai stamina) |
+| Shift | Sprint (memakai stamina) |
+| Scroll / cubit layar | Zoom kamera |
 | E | Pungut item di dekat pemain |
 | Space | Lompat |
 | Mouse | Putar kamera |
@@ -49,7 +70,8 @@ Kereta dari paket aset yang sama tidak dipakai.
 - `scripts/player.gd` — pemain third-person.
 - `assets/megakit/` — model glTF Stylized Nature + Medieval Village MegaKit (Quaternius, CC0).
 - `assets/leviathan/` — `leviathan.glb` ber-rig (mesh Leviathan + skeleton &
-  animasi run/jump Universal Animation Library) + jangkar weapon01.
+  animasi idle/walk/jog/run/jump Universal Animation Library).
+- `shaders/outline.gdshader` — outline inverted-hull ala ZZZ.
 - `assets/models/` — apel & tong Poly Haven CC0 (lihat `assets/CREDITS.md`).
 - `export_presets.cfg` — preset ekspor Android & Linux.
 
@@ -75,10 +97,10 @@ Manifest yang sedang aktif ada di `update/manifest.json` di repo ini:
 
 ```json
 {
-  "version": "1.2.100",
-  "pck_url": "https://github.com/xsnatsuki/godot-world-toon/releases/download/update-v1.2.100/game.pck",
-  "size": 17797720,
-  "sha256": "5aa03bd0779b73f8567f5287150f414a0691cb757f7aebc47fc423bfb7aae3cf"
+  "version": "1.2.101",
+  "pck_url": "https://github.com/xsnatsuki/godot-world-toon/releases/download/update-v1.2.101/game.pck",
+  "size": 18176000,
+  "sha256": "1e0232c7eb3f5d1dfa8b3b7855a8891f12636822507f1f97e474c9045c106d6d"
 }
 ```
 

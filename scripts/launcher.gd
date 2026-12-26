@@ -23,7 +23,7 @@ const TIPS := [
 	"Tips: dorong peti dan tong, semuanya benda fisika beneran!",
 	"Tips: tekan E dekat apel atau kristal untuk memungutnya.",
 	"Tips: berenang di kolam bikin jalan lebih lambat.",
-	"Tips: Leviathan membawa jangkar raksasa di punggungnya!",
+	"Tips: scroll atau cubit layar buat zoom kamera ala Genshin.",
 	"Tips: desa medieval di depan punya cerobong berasap.",
 	"Tips: lari pakai Shift, tapi stamina bisa habis.",
 	"Tips: update game terunduh otomatis dari GitHub, tanpa install ulang.",
@@ -53,7 +53,7 @@ func _build_ui() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var shade := ColorRect.new()
-	shade.color = Color(0.15, 0.45, 0.55, 0.28)
+	shade.color = Color(0.04, 0.04, 0.06, 0.45) # gelap tegas ala ZZZ
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 
@@ -66,17 +66,17 @@ func _build_ui() -> void:
 	center.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "🌿 World MegaKit 🌿"
+	title.text = "WORLD MEGAKIT"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 64)
-	title.add_theme_color_override("font_color", Color.WHITE)
-	title.add_theme_color_override("font_shadow_color", Color(0.1, 0.3, 0.5, 0.6))
+	title.add_theme_color_override("font_color", Color(0.98, 0.85, 0.10)) # lemon-kuning ZZZ
+	title.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.03, 0.95))
 	title.add_theme_constant_override("shadow_offset_x", 3)
 	title.add_theme_constant_override("shadow_offset_y", 3)
 	vbox.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Desa medieval stylized bareng Leviathan"
+	subtitle.text = "Desa MegaKit bareng Leviathan — gaya ZZZ, kamera Genshin"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 24)
 	subtitle.add_theme_color_override("font_color", Color(1, 1, 1, 0.95))
@@ -88,6 +88,16 @@ func _build_ui() -> void:
 	_progress.max_value = 100
 	_progress.value = 0
 	_progress.show_percentage = true
+	var prog_bg := StyleBoxFlat.new()
+	prog_bg.bg_color = Color(0.05, 0.05, 0.07, 0.9)
+	prog_bg.border_color = Color(0.98, 0.85, 0.10)
+	prog_bg.set_border_width_all(2)
+	prog_bg.set_corner_radius_all(4)
+	var prog_fill := StyleBoxFlat.new()
+	prog_fill.bg_color = Color(0.62, 0.92, 0.18) # acid-lime ZZZ
+	prog_fill.set_corner_radius_all(4)
+	_progress.add_theme_stylebox_override("background", prog_bg)
+	_progress.add_theme_stylebox_override("fill", prog_fill)
 	vbox.add_child(_progress)
 
 	_status = Label.new()
@@ -103,19 +113,19 @@ func _build_ui() -> void:
 	_play_button.add_theme_font_size_override("font_size", 32)
 	_play_button.disabled = true
 	var btn_style := StyleBoxFlat.new()
-	btn_style.bg_color = Color(0.32, 0.72, 0.32)
-	btn_style.set_corner_radius_all(16)
-	btn_style.border_color = Color(1, 0.98, 0.9)
+	btn_style.bg_color = Color(0.98, 0.85, 0.10)
+	btn_style.set_corner_radius_all(4)
+	btn_style.border_color = Color(0.04, 0.04, 0.06)
 	btn_style.set_border_width_all(3)
 	var btn_hover := btn_style.duplicate() as StyleBoxFlat
-	btn_hover.bg_color = Color(0.42, 0.82, 0.38)
+	btn_hover.bg_color = Color(1.0, 0.92, 0.25)
 	var btn_disabled := btn_style.duplicate() as StyleBoxFlat
-	btn_disabled.bg_color = Color(0.6, 0.68, 0.6)
+	btn_disabled.bg_color = Color(0.25, 0.25, 0.28)
 	_play_button.add_theme_stylebox_override("normal", btn_style)
 	_play_button.add_theme_stylebox_override("hover", btn_hover)
 	_play_button.add_theme_stylebox_override("pressed", btn_hover)
 	_play_button.add_theme_stylebox_override("disabled", btn_disabled)
-	_play_button.add_theme_color_override("font_color", Color.WHITE)
+	_play_button.add_theme_color_override("font_color", Color(0.05, 0.05, 0.07))
 	_play_button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.8))
 	_play_button.pressed.connect(_enter_game)
 	var btn_center := CenterContainer.new()
@@ -126,7 +136,7 @@ func _build_ui() -> void:
 	_tips_label.text = TIPS[0]
 	_tips_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_tips_label.add_theme_font_size_override("font_size", 18)
-	_tips_label.add_theme_color_override("font_color", Color(1, 0.96, 0.82, 0.95))
+	_tips_label.add_theme_color_override("font_color", Color(0.98, 0.88, 0.15, 0.95))
 	vbox.add_child(_tips_label)
 	var tip_timer := Timer.new()
 	tip_timer.wait_time = 3.5

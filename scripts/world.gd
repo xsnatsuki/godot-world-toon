@@ -1,10 +1,10 @@
 extends Node3D
-## World MegaKit v1.2.100 — tema stylized cerah dari Stylized Nature MegaKit +
-## Medieval Village MegaKit (Quaternius, CC0) dan karakter Leviathan
-## (aset milik Natsuki, lihat assets/CREDITS.md). Langit prosedural biru
-## cerah, desa medieval kecil, kolam turquoise, fisika RigidBody3D
-## (peti/tong/bola bisa didorong), stamina, pungut apel/kristal (E),
-## HUD, matahari bergerak perlahan. Semua dibangun prosedural di _ready().
+## World MegaKit v1.2.101 — visual mengikuti referensi Zenless Zone Zero:
+## toon shading bertingkat tegas (lit/shallow/shadow), outline inverted-hull
+## nyaris hitam, rim light, palet kontras (panel gelap, lemon-kuning, lime),
+## kamera dekat belakang bahu ala Genshin. Aset Stylized Nature + Medieval
+## Village MegaKit (Quaternius, CC0), karakter Leviathan (aset Natsuki).
+## Fisika RigidBody3D, stamina, pungut apel/kristal (E), HUD gaya ZZZ.
 
 const PlayerScript := preload("res://scripts/player.gd")
 const NATURE := "res://assets/megakit/nature/%s.gltf"
@@ -64,6 +64,7 @@ func _ready() -> void:
 	_build_props_physics()
 	_build_pickups()
 	_build_player()
+	_apply_zzz_style()
 	_build_hud()
 	if _screenshot_mode:
 		_take_screenshot()
@@ -76,8 +77,8 @@ func _build_environment() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
 	var proc := ProceduralSkyMaterial.new()
-	proc.sky_top_color = Color(0.16, 0.5, 0.92)
-	proc.sky_horizon_color = Color(0.74, 0.89, 1.0)
+	proc.sky_top_color = Color(0.10, 0.42, 0.88)
+	proc.sky_horizon_color = Color(0.62, 0.84, 1.0)
 	proc.sky_curve = 0.1
 	proc.sky_energy_multiplier = 0.9
 	proc.ground_bottom_color = Color(0.32, 0.55, 0.32)
@@ -88,21 +89,21 @@ func _build_environment() -> void:
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.38
+	env.ambient_light_energy = 0.30
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.78, 0.9, 1.0)
+	env.fog_light_color = Color(0.66, 0.84, 1.0)
 	env.fog_density = 0.0022
 	env.fog_sky_affect = 0.3
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.0
-	env.adjustment_contrast = 1.03
-	env.adjustment_saturation = 1.1
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 1.05
 	we.environment = env
 	add_child(we)
 	_sun = DirectionalLight3D.new()
-	_sun.light_energy = 1.05
+	_sun.light_energy = 1.08
 	_sun.light_color = Color(1.0, 0.93, 0.8)
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -157,10 +158,10 @@ func _build_ground() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(260, 260)
 	ground.mesh = plane
-	ground.material_override = _flat(Color(0.2, 0.52, 0.22))
+	ground.material_override = _flat(Color(0.11, 0.38, 0.17))
 	add_child(ground)
 	# Bercak rumput dua nada biar tanah tidak polos.
-	var patch_cols := [Color(0.28, 0.62, 0.26, 0.55), Color(0.16, 0.46, 0.2, 0.55), Color(0.34, 0.66, 0.28, 0.45)]
+	var patch_cols := [Color(0.15, 0.48, 0.19, 0.55), Color(0.08, 0.34, 0.14, 0.55), Color(0.24, 0.55, 0.20, 0.45)]
 	for i in 42:
 		var patch := MeshInstance3D.new()
 		var disc := CylinderMesh.new()
@@ -298,7 +299,7 @@ func _build_path_and_pond() -> void:
 
 
 func _build_hills() -> void:
-	var hill_mat := _flat(Color(0.22, 0.52, 0.26))
+	var hill_mat := _flat(Color(0.12, 0.42, 0.18))
 	var mtn_mat := _flat(Color(0.42, 0.55, 0.76))
 	var snow_mat := _flat(Color(0.97, 0.99, 1.0))
 	for i in 9:
@@ -648,23 +649,68 @@ func _build_player() -> void:
 	var model: Node3D = load("res://assets/leviathan/leviathan.glb").instantiate()
 	model.name = "Model"
 	visual.add_child(model)
-	# Jangkar raksasa di punggung, pivot di tengah biar bisa bergoyang.
-	var anchor := Node3D.new()
-	anchor.name = "Anchor"
-	anchor.position = Vector3(0.3, 1.18, -0.42)
-	anchor.rotation = Vector3(-0.12, 0.0, 0.38)
-	visual.add_child(anchor)
-	var weapon := _leviathan_part("weapon01", "weapon01")
-	weapon.scale = Vector3.ONE * 0.6
-	weapon.position.y = -0.65
-	anchor.add_child(weapon)
+	# Senjata jangkar di punggung dihilangkan atas permintaan Natsuki (v1.2.101).
 	var cam := Camera3D.new()
 	cam.name = "Camera3D"
-	cam.fov = 62.0
+	cam.fov = 52.0 # FOV kamera Genshin-like, karakter ~1/3 tinggi layar
 	cam.far = 420.0
 	_player.add_child(cam)
 	_player.position = Vector3(0, 0.2, 34)
 	add_child(_player)
+
+
+## Gaya visual Zenless Zone Zero (referensi: toon lighting lit/shallow/shadow
+## bands + outline + rim light dari shader ZZZ; UI panel nyaris hitam, huruf
+## lemon-kuning, aksen acid-lime). Diterapkan ke semua mesh: material jadi
+## DIFFUSE_TOON + SPECULAR_TOON + rim, outline inverted-hull sebagai next_pass
+## untuk karakter dan model (bukan tanah/jalan/kolam/awan/asap).
+var _zzz_mat_cache: Dictionary = {}
+var _outline_mat: ShaderMaterial
+
+
+func _zzz_material(src: Material, with_outline: bool) -> Material:
+	if not src is BaseMaterial3D:
+		return src
+	var key := str(src.get_instance_id()) + ("_o" if with_outline else "_n")
+	if _zzz_mat_cache.has(key):
+		return _zzz_mat_cache[key]
+	var m := (src as BaseMaterial3D).duplicate() as BaseMaterial3D
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	m.rim_enabled = true
+	m.rim = 0.55
+	m.rim_tint = 0.65
+	if with_outline and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+		if not _outline_mat:
+			_outline_mat = ShaderMaterial.new()
+			_outline_mat.shader = load("res://shaders/outline.gdshader")
+		m.next_pass = _outline_mat
+	_zzz_mat_cache[key] = m
+	return m
+
+
+func _apply_zzz_style() -> void:
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		for child in node.get_children():
+			stack.append(child)
+		if node is MeshInstance3D:
+			var mi := node as MeshInstance3D
+			# Outline hanya untuk karakter + model bervolume; permukaan datar
+			# besar (tanah, jalan, kolam, awan) cukup toon shading saja.
+			var aabb := mi.get_aabb()
+			var flat := aabb.size.y < 0.6 and (aabb.size.x > 6.0 or aabb.size.z > 6.0)
+			var with_outline := not flat and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if mi.material_override:
+				mi.material_override = _zzz_material(mi.material_override, with_outline)
+			if mi.mesh:
+				for surf in mi.mesh.get_surface_count():
+					var sm := mi.get_surface_override_material(surf)
+					if not sm:
+						sm = mi.mesh.surface_get_material(surf)
+					if sm:
+						mi.set_surface_override_material(surf, _zzz_material(sm, with_outline))
 
 
 func _build_hud() -> void:
@@ -674,10 +720,10 @@ func _build_hud() -> void:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 16)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1.0, 0.98, 0.9, 0.88)
-	sb.border_color = Color(0.55, 0.4, 0.25)
+	sb.bg_color = Color(0.05, 0.05, 0.07, 0.88) # panel nyaris hitam ala ZZZ
+	sb.border_color = Color(0.98, 0.85, 0.10) # lemon-kuning ZZZ
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(14)
+	sb.set_corner_radius_all(4) # sudut tegas, bukan membulat
 	sb.content_margin_left = 16
 	sb.content_margin_right = 16
 	sb.content_margin_top = 10
@@ -689,12 +735,12 @@ func _build_hud() -> void:
 	_hud_items = Label.new()
 	_hud_items.text = "🍎 Item terkumpul: 0"
 	_hud_items.add_theme_font_size_override("font_size", 22)
-	_hud_items.add_theme_color_override("font_color", Color(0.35, 0.24, 0.14))
+	_hud_items.add_theme_color_override("font_color", Color(0.98, 0.88, 0.15))
 	vbox.add_child(_hud_items)
 	var stam_label := Label.new()
 	stam_label.text = "Stamina"
 	stam_label.add_theme_font_size_override("font_size", 14)
-	stam_label.add_theme_color_override("font_color", Color(0.45, 0.34, 0.2))
+	stam_label.add_theme_color_override("font_color", Color(0.92, 0.94, 0.96))
 	vbox.add_child(stam_label)
 	_stamina_bar = ProgressBar.new()
 	_stamina_bar.custom_minimum_size = Vector2(220, 14)
@@ -702,20 +748,20 @@ func _build_hud() -> void:
 	_stamina_bar.value = 100
 	_stamina_bar.show_percentage = false
 	var bar_bg := StyleBoxFlat.new()
-	bar_bg.bg_color = Color(0.85, 0.8, 0.68)
+	bar_bg.bg_color = Color(0.16, 0.16, 0.19)
 	bar_bg.set_corner_radius_all(7)
 	var bar_fill := StyleBoxFlat.new()
-	bar_fill.bg_color = Color(0.35, 0.78, 0.35)
+	bar_fill.bg_color = Color(0.62, 0.92, 0.18) # acid-lime ZZZ
 	bar_fill.set_corner_radius_all(7)
 	_stamina_bar.add_theme_stylebox_override("background", bar_bg)
 	_stamina_bar.add_theme_stylebox_override("fill", bar_fill)
 	vbox.add_child(_stamina_bar)
 	var help := Label.new()
-	help.text = "WASD jalan • Shift lari • Space lompat • E pungut • dorong peti/tong!"
+	help.text = "WASD jalan • Shift sprint • Space lompat • E pungut • scroll zoom • dorong peti/tong!"
 	help.position = Vector2(18, 660)
 	help.add_theme_font_size_override("font_size", 17)
 	help.add_theme_color_override("font_color", Color.WHITE)
-	help.add_theme_color_override("font_shadow_color", Color(0.15, 0.3, 0.15, 0.8))
+	help.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.04, 0.9))
 	help.add_theme_constant_override("shadow_offset_x", 2)
 	help.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(help)
@@ -724,8 +770,8 @@ func _build_hud() -> void:
 	_hud_prompt.position = Vector2(340, 560)
 	_hud_prompt.size = Vector2(600, 40)
 	_hud_prompt.add_theme_font_size_override("font_size", 26)
-	_hud_prompt.add_theme_color_override("font_color", Color(1, 0.97, 0.8))
-	_hud_prompt.add_theme_color_override("font_shadow_color", Color(0.2, 0.35, 0.15, 0.85))
+	_hud_prompt.add_theme_color_override("font_color", Color(0.98, 0.88, 0.15))
+	_hud_prompt.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.04, 0.9))
 	_hud_prompt.add_theme_constant_override("shadow_offset_x", 2)
 	_hud_prompt.add_theme_constant_override("shadow_offset_y", 2)
 	layer.add_child(_hud_prompt)
@@ -843,26 +889,37 @@ func _take_screenshot() -> void:
 		(_player.get_node("Camera3D") as Camera3D).fov = 26.0
 	await get_tree().create_timer(1.2).timeout
 	var shot_name := "screenshot.png"
-	if "--eva-run" in OS.get_cmdline_user_args() or "--eva-jump" in OS.get_cmdline_user_args():
+	if "--eva-run" in OS.get_cmdline_user_args() or "--eva-jump" in OS.get_cmdline_user_args() or "--eva-walk" in OS.get_cmdline_user_args():
 		# Pose verifikasi animasi: kamera samping dekat, karakter di jalan.
 		_player.position = Vector3(0.0, 0.2, 14)
 		_player.set("_cam_yaw", PI / 2.0)
 		_player.set("_cam_pitch", -0.02)
+		_player.set("_cam_dist", 3.4)
+		_player.set("_cam_init", false)
 		visual.rotation.y = PI
-		_player.set_physics_process(false)
+		_player.velocity = Vector3.ZERO
 		var anim := _player.get_node("Visual").find_child("AnimationPlayer", true, false) as AnimationPlayer
-		if "--eva-run" in OS.get_cmdline_user_args():
+		if "--eva-walk" in OS.get_cmdline_user_args():
+			shot_name = "walk-screenshot.png"
+			_player.call("_set_state", "walk")
+			if anim:
+				anim.seek(0.85, true)
+				anim.speed_scale = 0.0
+		elif "--eva-run" in OS.get_cmdline_user_args():
 			shot_name = "run-screenshot.png"
 			_player.call("_set_state", "run")
 			if anim:
-				anim.speed_scale = 1.0
 				anim.seek(0.45, true)
+				anim.speed_scale = 0.0
 		else:
 			shot_name = "jump-screenshot.png"
 			_player.position.y = 1.6
 			_player.call("_set_state", "jump_loop")
 			if anim:
 				anim.seek(0.5, true)
+				anim.speed_scale = 0.0
+		_player.call("_update_camera", 0.016)
+		print("[shot] cam=", (_player.get_node("Camera3D") as Camera3D).global_position, " player=", _player.global_position, " yaw=", _player.get("_cam_yaw"))
 		await get_tree().create_timer(0.25).timeout
 	else:
 		await get_tree().create_timer(1.3).timeout
