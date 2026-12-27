@@ -1,6 +1,1 @@
-{
-  "version": "1.2.101",
-  "pck_url": "https://github.com/xsnatsuki/godot-world-toon/releases/download/update-openworld-v1.2.101/game.pck",
-  "size": 5694256,
-  "sha256": "de5e3d19fe9547b5eaee72da8be0388bcd6f71f10bf122c762fa4df6221c1c78"
-}
+{"pck_url":"https://github.com/xsnatsuki/godot-world-toon/releases/download/update-openworld-v1.2.102/game.pck","sha256":"03343973d0996317a585cf32908aa6e616a5a3c8670b5ac052a2e851f3fb10a3","size":5697456,"version":"1.2.102"}
