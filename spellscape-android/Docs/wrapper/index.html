@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><script src="../../_site/latest/inject.js"></script><meta name="robots" content="noindex, indexifembedded">
+  <meta name="meshy-type" content="game">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Spellscape</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #05070a; overflow: hidden; font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", system-ui, sans-serif; color: #cfe2ea; }
+    html:lang(ja) body { font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP", system-ui, sans-serif; }
+    #stage { position: fixed; inset: 0; }
+    #unity-canvas { width: 100%; height: 100%; display: block; background: #05070a; outline: none; }
+    /* the loading screen: stays up from the first byte until the game says its effects are warmed up */
+    #loading { position: fixed; inset: 0; z-index: 10; background: #05070a url("/game-current/TemplateData/gravity-v29.jpg") 67% 77% / cover no-repeat; transition: opacity 0.7s ease; }
+    #loading::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg,#060e1b9c,transparent 54%),linear-gradient(180deg,#05091a40,transparent 28%,transparent 66%,#05081438 81%,#030616df); }
+    #loading.hide { opacity: 0; pointer-events: none; }
+    #title { position: absolute; left: 8%; top: max(12%, 62px); }
+    #title-main { font-size: clamp(40px, 6.4vw, 104px); font-weight: 300; letter-spacing: 0.22em; color: #f1fbff; text-shadow: 0 0 28px rgba(110,210,255,0.55), 0 0 2px rgba(255,255,255,0.8); line-height: 1.05; }
+    #title-main.en { letter-spacing: 0.3em; font-weight: 200; text-transform: uppercase; font-size: clamp(19px, 5vw, 80px); }
+    #title-sub { margin-top: 10px; font-size: clamp(12px, 1.25vw, 20px); letter-spacing: 0.62em; color: rgba(170,225,245,0.78); text-transform: uppercase; }
+    #title-line { margin-top: 18px; width: clamp(60px, 7vw, 120px); height: 2px; background: linear-gradient(90deg, #7fdcff, rgba(127,220,255,0)); }
+    #lang { position: absolute; right: 4%; top: clamp(12px, 4vh, 40px); display: flex; align-items: center; gap: clamp(3px, .6vw, 10px); user-select: none; z-index: 2; font-size: clamp(12px, 1vw, 15px); color: #c2dce9; background: rgba(4,12,22,.54); border: 1px solid rgba(182,225,250,.18); border-radius: 4px; padding: 0 8px; }
+    #lang button { background: none; border: 0; border-bottom: 2px solid transparent; color: inherit; font: inherit; cursor: pointer; padding: 8px 6px; letter-spacing: .05em; }
+    #lang button.on, #lang button:hover { color: #fff; background: rgba(127,220,255,.08); border-bottom-color: #7fdcff; }
+    #lang button:focus-visible { outline: 1px solid #9fe6ff; }
+    #lang kbd { font: inherit; font-size: .82em; color: #a6cbdc; border: 1px solid #728797; padding: 1px 4px; border-radius: 3px; }
+    #panel { position: absolute; left: 8%; right: 8%; bottom: max(11%, 72px); }
+    #stage-text { padding-right: 4em; font-size: clamp(14px, 1.5vw, 20px); letter-spacing: 0.18em; color: #e8f6fb; text-shadow: 0 0 12px rgba(90,200,255,0.5); }
+    #stage-sub { margin-top: 6px; font-size: clamp(11px, 1vw, 14px); color: rgba(190,215,225,0.65); min-height: 1.4em; }
+    #percent { position: absolute; right: 0; top: 0; font-size: clamp(14px, 1.5vw, 20px); font-variant-numeric: tabular-nums; color: #9fe6ff; }
+    #bar { margin-top: 14px; height: 3px; background: rgba(160,200,215,0.16); position: relative; overflow: visible; }
+    #fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: linear-gradient(90deg, #2aa7d8, #c9f4ff); box-shadow: 0 0 12px rgba(80,200,255,0.9); transition: width 0.35s linear; }
+    #fill::after { content: ""; position: absolute; right: -3px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 14px 4px rgba(120,220,255,0.9); }
+    #steps { margin-top: 16px; display: flex; gap: clamp(7px, 2.2vw, 26px); font-size: clamp(11px, 0.95vw, 13px); color: rgba(170,195,205,0.45); }
+    #steps span.on { color: #9fe6ff; }
+    #steps span.done { color: rgba(190,225,235,0.8); }
+    #steps span::before { content: "○ "; }
+    #steps span.on::before { content: "◉ "; }
+    #steps span.done::before { content: "● "; }
+    #tip { position: absolute; left: 8%; right: 8%; bottom: min(4.5%, 24px); font-size: clamp(11px, 0.95vw, 13px); color: rgba(216,235,249,0.89); line-height: 1.5; text-shadow: 0 1px 3px #05070a; transition: opacity 0.4s; }
+    #title-main { font-family: 'Songti SC','STSong','Yu Mincho','SimSun',serif; font-weight: 500; color:#fff9ed; letter-spacing:.26em; text-shadow:0 2px 12px #071528; font-size:clamp(58px,7vw,132px); }
+    #title-main.en { font-family:Georgia,'Times New Roman',serif; letter-spacing:.14em; font-size:clamp(24px,4.45vw,88px); }
+    #title-sub { color:#e8d4b4; letter-spacing:.54em; font-size:clamp(10px,1.04vw,19px); margin-top:18px; }
+    #title-line { position:relative; width:100%; height:1px; background:linear-gradient(90deg,#e6cca1, #d3c1a047 77%,transparent); }
+    #title-line:after {content:'';position:absolute;left:0;top:-2px;width:5px;height:5px;background:#fff0cf;box-shadow:0 0 9px #fdd297;transform:rotate(45deg)}
+    #panel { right:auto; width:min(44%,680px); bottom:12%; }
+    #lang {border-color:#c6d4e42b;background:#0307185e;border-radius:0}
+    #bar { height:2px; background:#dec7a644; margin-top:12px; }
+    #fill { background:linear-gradient(90deg,#baa37c,#ffebc9);box-shadow:0 0 8px #ffc57930;overflow:visible }
+    #fill:after { width:6px;height:6px;top:-2px;transform:rotate(45deg);border-radius:0;box-shadow:0 0 9px 1px #ffe2a7 }
+    #fill:before { content:'';position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,transparent 10%,#fffc 77%,transparent); animation:glimmer 2.9s ease infinite }
+    @keyframes glimmer {0%{opacity:0;transform:scaleX(0)}50%{opacity:.85}100%{opacity:0;transform:scaleX(1)}}
+    @media (prefers-reduced-motion:reduce){#fill:before{animation:none}}
+    #percent,#steps span.on {color:#ffebc3}#stage-text {text-shadow:0 2px 6px #07111f;letter-spacing:.09em}#stage-sub{color:#d4dfeaab}#steps{letter-spacing:.055em}
+    @media(max-aspect-ratio: 5/4){#loading{background-position:65% 75%}#panel{width:50%}#steps{gap:10px}#title{left:6.5%}}
+    @media(max-width: 640px){#loading{background-position:73% 75%}#panel{width:84%;bottom:9%}#loading:before{background:linear-gradient(180deg,#020a1c9e,transparent 34%,transparent 61%,#020815df 90%)}#title-main{font-size:46px}#title-sub{font-size:10px}#title-line{margin-top:10px}#tip{font-size:10px}#steps{margin-top:9px}}
+    #warn { position: fixed; left: 0; right: 0; top: 0; z-index: 20; font-size: 13px; text-align: center; }
+    #warn div { padding: 8px; background: #7a1d1d; color: #fff; }
+    #warn button { margin-left: 1em; color: white; border: 1px solid currentColor; border-radius: 3px; padding: 3px 10px; cursor: pointer; font: inherit; background: transparent; }
+    body.warning #lang { top: 56px; }
+    @media (max-height: 430px) {
+      #title { top: 42px; }
+      #title-main, #title-main.en { font-size: clamp(20px, 4.2vw, 38px); }
+      #title-line, #title-sub { display: none; }
+      #panel { bottom: 57px; }
+      #tip { bottom: 8px; }
+      #steps, #bar { margin-top: 8px; }
+    }
+    @media (max-width: 540px) {
+      #title { top: max(16%, 84px); }
+      #stage-text { letter-spacing: .08em; }
+      #panel { bottom: 88px; }
+      #tip { bottom: 12px; }
+    }
+    #passage{position:fixed;top:5.2%;left:50%;transform:translateX(-50%);width:min(310px,66vw);z-index:6;color:#f7e6bc;pointer-events:none;opacity:0;transition:opacity .26s;letter-spacing:.1em;font-size:clamp(11px,1.5vw,14px);text-shadow:0 1px 5px #000;isolation:isolate}
+    #passage[data-on]{opacity:1;transition:none}
+    #passage:before{content:'';position:absolute;inset:-26px -46px;background:radial-gradient(ellipse,#02111edf 10%,#06142891 45%,transparent 73%);z-index:-1}
+    #passage strong{font-weight:500}#passage span{float:right;color:#d7edfc;font-size:.88em;letter-spacing:.035em;padding-top:1px}
+    #passage em{display:block;font-style:normal;text-align:center;margin-top:9px;font-size:.92em;letter-spacing:.04em;color:#ffe9b8}#passage em:empty{display:none}#passage[data-wide]:before{inset:-26px -70px -30px}
+    #track{height:2px;margin-top:8px;background:#9dd9ff38;position:relative}#thread{height:100%;width:4%;background:linear-gradient(90deg,#659dd0,#ccefff 69%,#ffe4a5);box-shadow:0 0 7px #78c9ff;position:relative;transition:width .13s linear}
+    #thread:after{content:'';position:absolute;top:-2px;right:-2px;width:6px;height:6px;background:#fff0cc;box-shadow:0 0 9px #ffc576;transform:rotate(45deg)}
+    @media(max-width:640px) and (orientation:portrait){#loading{background-size:auto 81%;background-position:74% top;background-color:#030610}#loading:before{background:linear-gradient(180deg,#020a1ca1,transparent 31%,transparent 64%,#030610 81%)}#title{top:max(10%,65px)}#title-sub{margin-top:7px}#panel{bottom:max(8%,65px)}#steps{font-size:10px}#stage-sub{margin-top:2px;line-height:1.35}#tip{bottom:12px}}
+    /* Persistent advice lives above the progress panel, not in the rotating controls. */
+    #hardware {position:absolute;left:0;bottom:calc(100% + clamp(18px,4.1vh,62px));width:max-content;max-width:min(48vw,630px);box-sizing:border-box;padding:8px 18px 9px 15px;border-left:2px solid #e7c68b;color:#ecf3fa;background:linear-gradient(90deg,#061023d9,#07112491 80%,transparent);text-shadow:0 1px 4px #010719;font-size:clamp(12px,1.04vw,17px);line-height:1.65;letter-spacing:.025em}
+    #hardware strong {display:block;color:#ffe2ad;font-weight:500;letter-spacing:.075em}
+    @media(max-width:780px),(max-aspect-ratio:5/4){#hardware{max-width:83vw;padding:5px 12px;line-height:1.45}}
+    @media(max-height:480px){#hardware{max-width:82vw;font-size:11px;bottom:calc(100% + 10px);padding:4px 9px;line-height:1.35}#hardware strong{display:inline;margin-right:.65em}#panel{bottom:56px}#tip{bottom:6px}}
+    @media(max-height:340px){#title-main{font-size:21px}#title{top:40px}#stage-sub{display:none}#panel{bottom:45px;width:84%}}
+  </style>
+</head>
+<body>
+  <div id="stage"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
+  <div id="passage" role="status" aria-live="polite" aria-hidden="true"><strong></strong><span></span><div id="track"><div id="thread"></div></div><em></em></div>
+  <div id="loading">
+    <div id="lang" role="group"><kbd>F9</kbd><button type="button" lang="en" id="lang-en">English</button><button type="button" lang="en" id="lang-ja">Japanese</button><button type="button" lang="en" id="lang-zh">Chinese</button></div>
+    <div id="title"><div id="title-main"></div><div id="title-sub"></div><div id="title-line"></div></div>
+    <div id="panel">
+      <aside id="hardware" role="note"><strong></strong><span></span></aside>
+      <div id="stage-text"></div>
+      <div id="stage-sub"></div>
+      <div id="percent">0%</div>
+      <div id="bar"><div id="fill"></div></div>
+      <div id="steps"><span id="s1" class="on"></span><span id="s2"></span><span id="s3"></span></div>
+    </div>
+    <div id="tip"></div>
+  </div>
+  <div id="warn" role="alert"></div>
+  <script src="/wrapper/sc-inflate.js"></script>
+  <script>
+    // Wrapper fallback: old Android WebViews (< Chromium 114) lack
+    // DecompressionStream, which this page needs for the .unityweb chunks
+    // and TemplateData/programs.bin. SCInflate (sc-inflate.js, a small
+    // streaming DEFLATE decoder) only engages when the native
+    // implementation is missing. gzip framing is stripped here; the raw
+    // DEFLATE payload goes to the inflater. Verified byte-exact against
+    // the real 159 MB payload (developers: see Docs/WEBGL-LOADING-DIAGNOSIS.md).
+    (function () {
+      if (window.DecompressionStream || typeof TransformStream === 'undefined' || !window.SCInflate || !window.SCInflate.Inflate) return;
+      function gzipHeaderLength(pre) {
+        if (pre.length < 10) return -1;
+        var flg = pre[3], idx = 10, end;
+        if (flg & 4) {
+          if (pre.length < idx + 2) return -1;
+          idx += 2 + (pre[idx] | (pre[idx + 1] << 8));
+        }
+        if (flg & 8) { end = pre.indexOf(0, idx); if (end === -1) return -1; idx = end + 1; }
+        if (flg & 16) { end = pre.indexOf(0, idx); if (end === -1) return -1; idx = end + 1; }
+        if (flg & 2) idx += 2;
+        return pre.length < idx ? -1 : idx;
+      }
+      window.DecompressionStream = class DecompressionStreamShim extends TransformStream {
+        constructor(format) {
+          var inflater = null;
+          var pre = [];
+          var headerDone = format !== 'gzip';
+          super({
+            transform: function (chunk, controller) {
+              if (!inflater) {
+                inflater = new window.SCInflate.Inflate();
+                inflater.onData = function (d) { controller.enqueue(d); };
+                inflater.onError = function (e) { controller.error(e); };
+              }
+              var bytes = chunk;
+              if (!headerDone) {
+                for (var i = 0; i < chunk.length; i++) pre.push(chunk[i]);
+                var cut = gzipHeaderLength(pre);
+                if (cut < 0) return;
+                headerDone = true;
+                bytes = new Uint8Array(pre.slice(cut));
+                pre = [];
+              }
+              if (bytes && bytes.length) inflater.push(bytes, false);
+            },
+            flush: function () {
+              if (inflater) inflater.push(new Uint8Array(0), true);
+            }
+          });
+        }
+      };
+    })();
+  </script>
+  <script>
+    // ---------------------------------------------------------------- the big files
+    // Packed with gzip and unpacked by the browser itself while they arrive, straight into place: the engine's own unpacker (JavaScript) needs seconds and three copies in memory.
+    // The program code is compiled while it downloads.
+    (function (real) {
+      var FILES = {"ra7.data.unityweb": {"size": 159464069, "parts": 6}, "ra7.wasm.unityweb": {"size": 52039106, "parts": 1, "code": 1}}, off = { "config.uca.cloud.unity3d.com": 1, "cdp.cloud.unity3d.com": 1 }, native = !!window.DecompressionStream, S = window.scFiles = { native: native, code: null };
+      function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+      function name(u) { return new URL(u instanceof Request ? u.url : u, document.baseURI).pathname.split("/").pop(); }
+      // a packed file lies in pieces small enough for the browser's own cache; the next pieces are asked for before the last one ends; a broken piece is asked for again
+      function piece(url, tries) {
+        return real.call(window, url).then(function (r) { if (!r.ok || !r.body) throw new TypeError("HTTP " + r.status + " " + url); return r.body.getReader(); })
+          .catch(function (e) { if (tries >= 4) throw e; return wait(700 * (tries + 1)).then(function () { return piece(url, tries + 1); }); });
+      }
+      function plain(url, f) {
+        var parts = f.parts || 1, i = 0, asked = [], reader = null, had = 0, skip = 0, broken = 0;
+        function ask(k) { return asked[k] || (asked[k] = piece(k ? url.replace(/\.unityweb$/, "." + k + ".unityweb") : url, 0)); }
+        function ahead() { for (var k = i; k < Math.min(parts, i + 3); k++) ask(k).catch(function () {}); }
+        ahead();
+        var body = new ReadableStream({ pull: function (out) {
+          return (function next() {
+            if (i >= parts) { out.close(); return; }
+            return (reader ? Promise.resolve(reader) : ask(i).then(function (r) { return reader = r; })).then(function (r) { return r.read(); }).then(function (x) {
+              if (x.done) { asked[i] = null; i++; reader = null; had = skip = 0; ahead(); return next(); }
+              var c = x.value; if (skip) { if (c.length <= skip) { skip -= c.length; return next(); } c = c.subarray(skip); skip = 0; } had += c.length; broken = 0; out.enqueue(c);
+            }).catch(function (e) { reader = asked[i] = null; skip = had; if (++broken > 4) { out.error(e); return; } console.warn("Download interrupted, trying again:", e.message); return wait(700 * broken).then(next); });
+          })();
+        } });
+        return ask(0).then(function () { return body.pipeThrough(new DecompressionStream("gzip")); });
+      }
+      window.fetch = function (what, opts) {
+        var u = new URL(what instanceof Request ? what.url : what, document.baseURI); if (off[u.hostname]) return Promise.reject(new TypeError("Offline edition"));      // Unity's usage reports are blocked by the platform anyway
+        var f = native && FILES[name(what)]; if (!f) return real.call(window, what, opts);
+        if (f.code && S.code) return Promise.resolve(new Response(new Uint8Array(8), { status: 200, headers: { "Content-Length": "8" } }));      // compiled already, the loader only wants to see a file
+        return plain(u.href, f).then(function (body) { return new Response(body, { status: 200, headers: { "Content-Length": String(f.size) } }); });      // the loader reads this into one buffer of exactly this size
+      };
+      S.compile = function (url) {
+        var f = FILES[name(url)]; if (!native || !f || !window.WebAssembly || !WebAssembly.compileStreaming) return;
+        S.code = plain(url, f).then(function (s) { return WebAssembly.compileStreaming(new Response(s, { headers: { "Content-Type": "application/wasm" } })); });
+        S.code.catch(function (e) { S.failed = e; if (S.onError) S.onError(e); });
+        S.instantiate = function (imports, done) { S.code.then(function (m) { return WebAssembly.instantiate(m, imports).then(function (i) { done(i, m); }); }).catch(function (e) { console.error(e); if (S.onError) S.onError(e); }); return {}; };
+      };
+    })(window.fetch);
+
+    // URL sets the initial choice. Clicking a language or pressing F9 overrides it immediately.
+    var TEXT = {
+      zh: { title: "术境", sub: "Spellscape", doc: "术境 Spellscape", language: "切换语言",
+        recommend: "建议使用性能较好的电脑", gpu: "为获得更流畅的体验，请在浏览器设置中开启 GPU 硬件加速。",
+        stage: ["正在下载资源", "正在启动引擎", "正在预热特效", "准备就绪"],
+        sub0: "首次加载需要一些时间。浏览器可缓存部分资源。", sub1: "正在解压资源并载入场景", sub2: "正在编译着色器，减少首次施法时的卡顿",
+        steps: ["下载资源", "启动引擎", "预热特效"], tip: "提示　",
+        tips: ["WASD 移动，空格起飞，E 下降落地，按住 Shift 奔跑，C 闪现", "按 1–5、F 选技能，左键施放，右键取消；Q 的冰域按下就放", "滚轮或 F1–F3 切换三套技能组合，Tab 打开技能轮盘", "R 切换气功波的冰火，也用来旋转和切换升降", "T 选择场景，U 切换角色，长按 L 复原场景", "H 查看全部按键，Esc 打开设置，F9 切换语言"],
+        failed: "加载失败", loader: "无法下载启动文件，请检查网络后重试。", error: "游戏启动失败，请刷新页面重试。", webgl: "当前环境不支持 WebGL 2，请检查浏览器和硬件加速设置。", memory: "可用内存不足，请关闭其他标签页后重试。", warning: "运行环境可能影响游戏体验，详情见浏览器控制台。", retry: "重新加载" },
+      en: { title: "Spellscape", sub: "Arcane Sandbox", doc: "Spellscape", language: "Switch language",
+        recommend: "A high-performance computer is recommended.", gpu: "For smoother gameplay, enable GPU hardware acceleration in your browser settings.",
+        stage: ["Downloading", "Starting the engine", "Warming up effects", "Ready"],
+        sub0: "The first visit may take a while. Your browser can cache some files for next time.", sub1: "Unpacking resources and loading the scene", sub2: "Compiling shaders to reduce stutter on your first cast",
+        steps: ["Download", "Engine", "Effects"], tip: "Tip  ·  ",
+        tips: ["WASD to move, Space to take off, E to land, hold Shift to run, C to blink", "Pick a spell with 1–5 or F, left click to cast, right click to cancel. Frost Nova on Q goes off at once.", "Scroll or press F1–F3 to change skill sets. Tab opens the spell wheel.", "R turns Chi Blast to ice or fire. It also rotates and inverts.", "T to choose a world, U to switch characters, hold L to restore the scene", "H for all controls, Esc for settings, F9 to switch languages"],
+        failed: "Loading failed", loader: "Could not download the launcher. Check your connection and retry.", error: "The game could not start. Reload the page to retry.", webgl: "WebGL 2 is unavailable. Check your browser and hardware acceleration settings.", memory: "Not enough memory. Close other tabs and try again.", warning: "Your setup may affect gameplay. See the browser console for details.", retry: "Reload" },
+      ja: { title: "術境", sub: "Spellscape", doc: "術境 Spellscape", language: "言語を切り替える",
+        recommend: "高性能な PC でのプレイを推奨します", gpu: "快適に遊ぶには、ブラウザの設定で GPU ハードウェア アクセラレーションを有効にしてください。",
+        stage: ["データをダウンロード中", "エンジンを起動中", "エフェクトを準備中", "準備完了"],
+        sub0: "初回の読み込みには時間がかかります。一部のデータはブラウザに保存されます。", sub1: "データを展開してシーンを読み込んでいます", sub2: "初回発動時の処理落ちを抑えるため、シェーダーをコンパイルしています",
+        steps: ["ダウンロード", "起動", "エフェクト"], tip: "ヒント　",
+        tips: ["WASD で移動、Space で離陸、E で着地、Shift 長押しで走る、C で瞬間移動", "1～5 と F で技を選び、左クリックで発動、右クリックで解除。Q の氷結域はすぐ発動", "ホイールか F1～F3 でスキルセットを切り替え、Tab で技のホイールを開く", "R で気功波の氷と炎を切り替え。回転や隆起・掘削の切り替えも R", "T で世界を選び、U でキャラクターを切り替え、L 長押しで復元", "H で操作ガイド、Esc で設定、F9 で言語を切り替え"],
+        failed: "読み込み失敗", loader: "起動ファイルをダウンロードできません。通信環境を確認してから再試行してください。", error: "ゲームを起動できませんでした。ページを再読み込みしてください。", webgl: "WebGL 2 が使えません。ブラウザとハードウェアアクセラレーションの設定をご確認ください。", memory: "メモリが不足しています。他のタブを閉じて再試行してください。", warning: "動作環境がプレイに影響する可能性があります。詳しくはブラウザのコンソールをご確認ください。", retry: "再読み込み" }
+    };
+    var codes = ["en", "ja", "zh"];
+    function language(code) {
+      var id = String(code || "").trim().toLowerCase().split(/[-_]/)[0];
+      return codes.indexOf(id) >= 0 ? id : null;
+    }
+    var q = new URLSearchParams(location.search), saved = null;
+    try { saved = localStorage.getItem("sc_lang"); } catch (e) {}
+    var initial = language(q.get("lang")) || language(saved);
+    var lang = initial || "en";
+    window.scLangAuto = !initial;
+    window.scLang = lang;
+
+    var canvas = document.querySelector("#unity-canvas");
+    scFiles.compile("Build/ra7.wasm.unityweb");
+    // ---------------------------------------------------------------- shader programs
+    // Graphics drivers need many seconds for this game's ~500 shader programs. Asked for one at a time, as the engine does, the page hangs for all of them (Edge: "not responding", Chrome gives up).
+    // Here they are handed to the driver's own threads while the game downloads, and nobody asks for a program before it is finished. The engine starts when all are ready and gets them for free.
+    var scShaders = window.scShaders = (function (canvas) {
+      var S = { ready: null, total: 0, made: 0, waiting: false, onStep: null, moved: performance.now(), used: [], more: function () { return null; }, progress: function () { return 1; } }, open, done = false, began = false, flag = 'scPreparing', fail = 0; S.ready = new Promise(function (r) { open = function () { done = true; r(); }; });
+      // a tab that dies while loading leaves a note (closing it in the ordinary way does not): the next visit within a day loads carefully
+      function note(v) { try { if (v === undefined) { var x = (localStorage.getItem(flag) || '').split(':'); return Date.now() - (+x[1] || 0) < 864e5 ? +x[0] || 0 : 0; } if (v) localStorage.setItem(flag, v + ':' + Date.now()); else localStorage.removeItem(flag); } catch (e) { return 0; } }
+      var leaving = function () { if (!S.keep) note(S.before); }; window.addEventListener('pagehide', leaving);
+      // where it is, for the next visit after a crash: "stage|card|heap MB"
+      var card = '', last = ''; try { last = localStorage.getItem('scStage') || ''; } catch (e) {}
+      S.at = function (what) { try { var m = window.unityInstance && window.unityInstance.Module; localStorage.setItem('scStage', what + '|' + card + '|' + (m && m.HEAPU8 ? m.HEAPU8.length >> 20 : 0)); } catch (e) {} };
+      S.through = function () { S.at('game'); setTimeout(function () { note(0); window.removeEventListener('pagehide', leaving); }, 20000); };      // the first moments of the game still count as loading
+      function again() { if (note()) { console.warn('Graphics reset while preparing: starting again'); S.keep = true; location.reload(); } else open(); }      // the note stops it from going round for ever
+      fail = S.before = note(); window.scSafe = fail ? 1 : 0; S.lastTime = fail ? last : '';      // the game reads scSafe: smaller textures and effects
+      if (fail > 6 || !window.DecompressionStream || !window.WebGL2RenderingContext) { note(0); open(); return S; }      // three times in vain: the engine's own way
+      var most = Math.max(6, Math.min(12, navigator.hardwareConcurrency || 4)); if ((navigator.deviceMemory || 4) < 4) most = 4; if (fail) most = fail > 1 ? 2 : Math.min(most, 6); note(fail + 1);
+      var gl, ext;
+      try { gl = canvas.getContext('webgl2', {alpha:true,depth:true,stencil:true,antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:false,powerPreference:"high-performance",failIfMajorPerformanceCaveat:false}); ext = gl && gl.getExtension('KHR_parallel_shader_compile'); } catch (e) {}
+      try { console.log('SCPERF parallel-compile=' + !!ext); } catch (e) {}
+      try { var who = gl.getExtension('WEBGL_debug_renderer_info'); var full = who ? gl.getParameter(who.UNMASKED_RENDERER_WEBGL) : ''; S.soft = /SwiftShader|llvmpipe|Basic Render|Software|WARP/i.test(full); S.weak = !S.soft && /Intel|Radeon(\(TM\))? Graphics/i.test(full); card = full.replace(/^ANGLE \([^,]*, |, D3D11\)$| Direct3D11.*$| \(0x[0-9A-Fa-f]+\)/g, '').slice(0, 60); } catch (e) {} S.card = card; S.at('start');
+      // drawn by the processor (graphics acceleration is off in this browser): the page explains it first, S.go() goes on
+      var asked = Promise.resolve(); if (S.soft) { window.scSafe = 1; S.hold = true; asked = new Promise(function (k) { S.go = function () { S.hold = false; k(); }; }); setTimeout(function () { if (S.hold && S.go) { console.warn("SCPERF software renderer: continuing anyway"); S.go(); } }, 5000); }
+      if (!gl || !ext || gl.isContextLost()) { S.hold ? asked.then(open) : open(); return S; }
+      var records = new WeakMap(), remap = new WeakMap(), back = new WeakMap(), src = new WeakMap(), pool = new Map(), raw = {}, known = new Set(), lazy = new WeakSet(), lost = false;
+      function mark(s) { var a = 0x811c9dc5 | 0, b = 0x1b873593 | 0; for (var i = 0, n = s.length; i < n; i++) { var c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 0x5bd1e995); b ^= b >>> 15; } return s.length + ':' + (a >>> 0) + ':' + (b >>> 0); }
+      function key(v, f, a) { return v + '|' + f + JSON.stringify(a); }
+      canvas.addEventListener('webglcontextlost', function () { lost = true; pool.clear(); if (!began) again(); else open(); }, { once: true });
+      S.ready.then(function () { began = !lost; });
+      // nothing may keep the game waiting: 45 s without one more program ready, and it starts without the rest
+      (function watch() { if (done) return; if (S.hold || !S.total && !S.waiting) S.moved = performance.now(); if (!lost && performance.now() - S.moved > 180000) { console.warn('Shader preparation stands still at ' + S.made + ' of ' + S.total); S.stop = true; return open(); } setTimeout(watch, 1000); })();
+      function load(file, tries) {      // a list; a lost or stuck download is asked for again
+        var stop = window.AbortController ? new AbortController() : null, late = setTimeout(function () { if (stop) stop.abort(); }, 15000);
+        return fetch((window.__scGameBase || '/game-current/') + 'TemplateData/' + file, stop ? { signal: stop.signal } : {}).then(function (r) { clearTimeout(late); if (!r.ok) throw Error('programs ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
+          .catch(function (e) { clearTimeout(late); if (tries < 2) return new Promise(function (k) { setTimeout(k, 500); }).then(function () { return load(file, tries + 1); }); throw e; });
+      }
+      // G: total, made; most: programs in flight; slice: ms of this thread at a time. Ends by itself when all are ready, or when G.stop is set.
+      function prepare(file, G, most, slice, every) {
+        return load(file, 0).then(function (buf) { return new Promise(function (over) {
+          var h = new DataView(buf), n = h.getUint32(0, true), many = h.getUint32(4, true), b = new Uint8Array(buf), d = new TextDecoder(), info = JSON.parse(d.decode(b.subarray(12, 12 + n))), list = info.programs, first = [0], names = [];
+          var ids = new Uint32Array(many), o = 12 + n; for (var i = 0; i < many; i++) ids[i] = b[o + i] | b[o + many + i] << 8 | b[o + 2 * many + i] << 16;
+          var lines = d.decode(b.subarray(o + 4 * many)).split('\n'); info.lengths.forEach(function (x, i) { first.push(first[i] + x); }); b = buf = h = null;
+          var next = 0, flying = [], begun = performance.now(); G.moved = begun; G.total = list.length;
+          function text(i) { var t = new Array(first[i + 1] - first[i]); for (var k = 0, a = first[i]; k < t.length; k++) t[k] = lines[ids[a + k]]; return t.join('\n'); }
+          function name(i, t) { return names[i] || (names[i] = mark(t)); }
+          function send(p, at) {
+            var program = gl.createProgram(), temp = [], vt = text(p[0]), ft = text(p[1]), v = name(p[0], vt), f = name(p[1], ft); if (!program) return;
+            [[gl.VERTEX_SHADER, vt], [gl.FRAGMENT_SHADER, ft]].forEach(function (x) { var s = gl.createShader(x[0]); raw.shaderSource(s, x[1]); raw.compileShader(s); raw.attachShader(program, s); gl.deleteShader(s); temp.push(s); });
+            p[2].forEach(function (a) { raw.bindAttribLocation(program, a[0], a[1]); }); raw.linkProgram(program); flying.push({ at: at, v: v, f: f, k: key(v, f, p[2]), program: program, temp: temp, group: G });
+          }
+          function step() {
+            if (lost || G.stop) return over(); if (gl.isContextLost()) { if (!lost) { lost = true; if (G === S) again(); } return over(); } var now = performance.now();
+            for (var i = 0, no = 0; i < flying.length && no < 4;) if (!raw.getProgramParameter(flying[i].program, ext.COMPLETION_STATUS_KHR)) { no++; i++; } else { var t = flying[i]; flying.splice(i, 1); G.made++; G.moved = now; if (!pool.has(t.k)) pool.set(t.k, []); pool.get(t.k).push(t); known.add(t.v); known.add(t.f); }
+            for (var until = performance.now() + slice; next < list.length && flying.length < most && performance.now() < until;) send(list[next], next++); gl.flush();
+            if (G.onStep) G.onStep(); if (G === S && G.made !== G.told && now - (G.toldAt || 0) > 400) { G.told = G.made; G.toldAt = now; S.at('shaders ' + G.made + '/' + G.total); }
+            if (G.made >= list.length || next >= list.length && !flying.length) { console.log('SCPERF shaders ' + file + ' ' + G.made + ' in ' + ((now - begun) / 1000).toFixed(1) + ' s'); list = lines = ids = names = null; return over(); }
+            setTimeout(step, every);
+          }
+          step();
+        }); });
+      }
+      asked.then(function () { return prepare('programs.bin', S, most, 8, 30); }).then(open).catch(function (e) { console.warn('Shader preparation unavailable', e.message); open(); });
+      // a world that is not there at the start brings its own list. The game asks (SCShaders.jslib): begin early and quietly, then hurry when the player waits for it.
+      var groups = S.groups = {};
+      S.more = function (name) {
+        var G = groups[name]; if (G) return G; G = groups[name] = { total: 0, made: 0, over: false, moved: performance.now() };
+        if (lost) { G.over = true; return G; }
+        prepare('programs-' + name + '.bin', G, Math.max(4, Math.min(16, (navigator.hardwareConcurrency || 4))), 3, 40).catch(function (e) { console.warn('Shader list ' + name + ' unavailable', e.message); }).then(function () { G.over = true; });
+        (function watch() { if (G.over) return; if (performance.now() - G.moved > 180000) { console.warn('Shader preparation stands still: ' + name); G.stop = G.over = true; return; } setTimeout(watch, 1000); })();
+        return G;
+      };
+      // for collecting the lists (pkg/play.cjs): what was prepared and never asked for
+      S.name = function (v, f, a) { return key(mark(v), mark(f), a); }; S.left = function () { var o = []; pool.forEach(function (g, k) { g.forEach(function () { o.push(k); }); }); return o; };
+      // 0 to 1; 1 = nothing left to wait for
+      S.progress = function (name) { var G = groups[name]; return !G || G.over ? 1 : G.total ? Math.min(.999, G.made / G.total) : 0; };
+
+      // what the engine asks of this canvas: when it builds a program that is ready, it gets that one
+      function wrap(f, fn) { raw[f] = gl[f].bind(gl); gl[f] = fn; }
+      function record(p) { var a = records.get(p); if (!a) records.set(p, a = { attrs: [], sh: [] }); return a; }
+      function real(p) { return remap.get(p) || p; }
+      ['getUniformLocation', 'getUniform', 'getUniformIndices', 'getUniformBlockIndex', 'uniformBlockBinding', 'getActiveUniforms', 'getActiveUniformBlockName', 'getActiveUniformBlockParameter', 'getActiveUniform', 'getActiveAttrib', 'getAttribLocation',
+        'getProgramParameter', 'getProgramInfoLog', 'validateProgram', 'getFragDataLocation', 'isProgram', 'getTransformFeedbackVarying'].forEach(function (f) { wrap(f, function (p) { var a = Array.prototype.slice.call(arguments); a[0] = real(p); return raw[f].apply(null, a); }); });
+      wrap('useProgram', function (p) { return raw.useProgram(real(p)); });
+      wrap('getParameter', function (k) { var p = raw.getParameter(k); return k === gl.CURRENT_PROGRAM ? (back.get(p) || p) : p; });
+      wrap('deleteProgram', function (p) { if (remap.has(p)) raw.deleteProgram(remap.get(p)); raw.deleteProgram(p); });
+      wrap('shaderSource', function (s, t) { if (pool.size) src.set(s, mark(t)); return raw.shaderSource(s, t); });
+      wrap('compileShader', function (s) { if (pool.size && known.has(src.get(s))) { lazy.add(s); return; } lazy.delete(s); return raw.compileShader(s); });
+      wrap('getShaderParameter', function (s, k) { return k === gl.COMPILE_STATUS && lazy.has(s) ? true : raw.getShaderParameter(s, k); });
+      wrap('getShaderInfoLog', function (s) { return lazy.has(s) ? '' : raw.getShaderInfoLog(s); });
+      wrap('attachShader', function (p, s) { record(p).sh.push(s); return raw.attachShader(p, s); });
+      wrap('detachShader', function (p, s) { record(p).skip = true; return raw.detachShader(p, s); });
+      wrap('transformFeedbackVaryings', function (p, a, b) { record(p).skip = true; return raw.transformFeedbackVaryings(p, a, b); });
+      wrap('bindAttribLocation', function (p, i, n) { record(p).attrs.push([i, n]); return raw.bindAttribLocation(p, i, n); });
+      wrap('linkProgram', function (p) {
+        if (remap.has(p)) { raw.deleteProgram(remap.get(p)); remap.delete(p); } var r = records.get(p);
+        if (r && !r.skip && r.sh.length === 2 && pool.size) {
+          var a = r.sh[0], b = r.sh[1]; if (raw.getShaderParameter(a, gl.SHADER_TYPE) === gl.FRAGMENT_SHADER) { a = r.sh[1]; b = r.sh[0]; } var v = src.get(a), f = src.get(b);
+          if (v && f) { var k = key(v, f, r.attrs), group = pool.get(k); if (group) { var t = group.pop(); if (!group.length) pool.delete(k); if (raw.getProgramParameter(t.program, gl.LINK_STATUS)) { t.temp.forEach(function (s) { raw.detachShader(t.program, s); }); if (t.group === S) S.used.push([t.at, performance.now() | 0]); else t.group.used = (t.group.used || 0) + 1; remap.set(p, t.program); back.set(t.program, p); return; } raw.deleteProgram(t.program); } }
+        }
+        if (r) r.sh.forEach(function (s) { if (lazy.has(s)) { raw.compileShader(s); lazy.delete(s); } }); return raw.linkProgram(p);
+      });
+      return S;
+    })(canvas);
+
+    // Embedded browsers can reject pointer capture even after a click. Do not
+    // treat a denied capture as an engine failure. Keep ordinary mouse events.
+    var nativeLock = canvas.requestPointerLock, captureDenied = false;
+    if (nativeLock) canvas.requestPointerLock = function (options) {
+      if (captureDenied && document.pointerLockElement !== canvas) return;
+      var request = nativeLock.call(canvas, options);
+      if (request && request.catch) request.catch(function (error) {
+        if (error.name === 'WrongDocumentError' || error.name === 'SecurityError' || error.name === 'NotSupportedError') {
+          captureDenied = true;
+          console.warn('Pointer capture unavailable in this view; using in-window mouse input.');
+        } else if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') console.warn(error);
+      });
+      return request;
+    };
+    window.addEventListener('focus', function () { captureDenied = false; });
+    var loading = document.querySelector("#loading");
+    var stageText = document.querySelector("#stage-text"), stageSub = document.querySelector("#stage-sub");
+    var percent = document.querySelector("#percent"), fill = document.querySelector("#fill"), tipEl = document.querySelector("#tip");
+    var steps = [document.querySelector("#s1"), document.querySelector("#s2"), document.querySelector("#s3")];
+    var shown = 0, stage = 0, finished = false, safety = 0, tipAt = Math.floor(Math.random() * TEXT[lang].tips.length);
+    var pending = null, failure = "", warning = false, dismiss = 0;
+    var warn = document.querySelector("#warn"), picker = document.querySelector("#lang");
+    function render() {
+      var t = TEXT[lang];
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
+      document.title = t.doc;
+      document.querySelector("#hardware strong").textContent=t.recommend;
+      document.querySelector("#hardware span").textContent=t.gpu;
+      var main = document.querySelector("#title-main"); main.textContent = t.title; main.className = lang === "en" ? "en" : "";
+      document.querySelector("#title-sub").textContent = t.sub;
+      picker.setAttribute("aria-label", t.language);
+      codes.forEach(function (code) {
+        var button = document.querySelector("#lang-" + code);
+        button.className = lang === code ? "on" : "";
+        button.setAttribute("aria-pressed", lang === code ? "true" : "false");
+      });
+      stageText.textContent = failure ? t.failed : t.stage[finished ? 3 : stage];
+      stageSub.textContent = failure ? t[failure] : finished ? "" : t["sub" + stage];
+      for (var k = 0; k < 3; k++) { steps[k].textContent = t.steps[k]; steps[k].className = finished || k < stage ? "done" : k == stage ? "on" : ""; }
+      tipEl.textContent = t.tip + t.tips[tipAt % t.tips.length];
+      warn.textContent = "";
+      document.body.classList.toggle("warning", !!(failure || warning));
+      if (failure || warning) {
+        var d = document.createElement("div");
+        d.textContent = failure ? (finished ? t[failure] : t.failed) : t.warning;
+        if (failure) {
+          var retry = document.createElement("button");
+          retry.textContent = t.retry;
+          retry.onclick = function () { location.reload(); };
+          d.appendChild(retry);
+        } else d.style.background = "#6b5a17";
+        warn.appendChild(d);
+      }
+    }
+    // One direction per event. A choice between Loc.Create and the instance promise
+    // resolving is delivered once as soon as SendMessage is available.
+    function sendChoice() {
+      if (!pending || !window.unityInstance) return;
+      var choice = pending; pending = null;
+      window.unityInstance.SendMessage("Loc", "SetLanguage", choice);
+    }
+    window.scSetLang = function (code, fromGame, remember) {
+      var next = language(code);
+      if (!next) return;
+      lang = window.scLang = next;
+      if (remember !== false) {
+        window.scLangAuto = false;
+        try { localStorage.setItem("sc_lang", lang); } catch (e) {}
+      }
+      render();
+      if (!fromGame) { pending = lang; sendChoice(); }
+    };
+    codes.forEach(function (code) {
+      document.querySelector("#lang-" + code).onclick = function () { window.scSetLang(code); };
+    });
+    // Register before the loader. Unity must not cycle a second time for the same key.
+    function languageKey(event) {
+      if (event.code !== "F9" && event.key !== "F9" && event.keyCode !== 120) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.type === "keydown" && !event.repeat) window.scSetLang(codes[(codes.indexOf(lang) + 1) % codes.length]);
+    }
+    window.addEventListener("keydown", languageKey, true);
+    window.addEventListener("keyup", languageKey, true);
+
+    // ---------------------------------------------------------------- the bar: download 0 to 60, engine start 60 to 70, effect warm-up 70 to 100; never backwards
+    function setBar(v) { shown = Math.max(shown, Math.min(100, v)); fill.style.width = shown + "%"; percent.textContent = Math.round(shown) + "%"; }
+    function setStage(i) { if (i > stage) { stage = i; scShaders.at(["download", "engine", "warm-up"][i] || i); render(); } }
+    function finish() {
+      if (finished || failure) return; finished = true; clearTimeout(safety); scShaders.through();
+      setBar(100); render();
+      loading.classList.add("hide"); setTimeout(function () { loading.style.display = "none"; canvas.focus(); }, 800);
+    }
+    // called by the game (SCLoading.jslib): warm-up progress 0 to 1, then done
+    window.scLoading = function (p) { if (finished || failure) return; clearTimeout(safety); setStage(2); setBar(88 + 12 * p); };
+    window.scLoadingDone = finish;
+    (function(){
+      var panel=document.getElementById('passage'),line=document.getElementById('thread'),timer=0,last='';
+      var titles={zh:['青岚谷','灰港','准备材质','加载场景','正在切换','已抵达','环形世界','悬金渊','火星'],en:['Azure Vale','Greyhaven','Preparing materials','Loading scene','Crossing','Arrived','The Ring World','Aureole','Mars'],ja:['青嵐の谷','灰の港','マテリアル準備中','読み込み中','移動中','到着','環の世界','オーレオール','火星']};
+      var loads={zh:"正在下载",en:"Downloading",ja:"ダウンロード中"};
+      var hints={zh:['','可以先继续玩，下载好会自动出发','网络有点慢，先继续玩，下载好会自动出发','连接断开了，正在自动重连…','可以先继续玩，下载好再走进传送门','网络有点慢，先继续玩，下载好再走进传送门','网络不稳定，没有下载完 · 按 T 可以再试一次','网络不稳定，没有下载完 · 再走进传送门可以重试','下载好了，走进传送门吧','下载好了，马上出发'],
+        en:['','Keep playing: you will leave when it is ready','Slow connection. Keep playing: you will leave when it is ready','Connection lost, reconnecting…','Keep playing, then step through the gate','Slow connection. Keep playing, then step through the gate','Unstable connection, download incomplete · press T to try again','Unstable connection, download incomplete · step in to try again','Ready: step through the gate','Ready: leaving in a moment'],
+        ja:['','そのまま遊べます。準備ができたら出発します','通信が遅めです。準備ができたら自動で出発します','接続が切れました。再接続中…','そのまま遊べます。準備ができたら門へ','通信が遅めです。準備ができたら門へ','ダウンロードできませんでした · T でもう一度','ダウンロードできませんでした · 門に入ってもう一度','準備完了。門へどうぞ','準備完了。まもなく出発します']},say=panel.querySelector('em'),said='';
+      window.scRealmStep=function(id,phase,value,got,all,hint){      // phase 4: downloading, got and all in MB, and what to tell her (WorldShift.AwaitCylinder)
+        var code=window.scLang||'en',key=code+id+':'+phase,labels=titles[code]||titles.en;
+        if(key!==last){
+          clearTimeout(timer);last=key;
+          panel.querySelector('strong').textContent=labels[id===6?6:id===4?7:id===1?8:id===3?1:0];
+          panel.querySelector('span').textContent=labels[2+phase]||'';
+          panel.setAttribute('data-on','');panel.setAttribute('aria-hidden','false');
+          if(phase===3)timer=setTimeout(function(){panel.removeAttribute('data-on');panel.setAttribute('aria-hidden','true');},300);
+        }
+        if(id===6&&phase<3)panel.querySelector('span').textContent=labels[2+phase]+' '+Math.round(100*Math.min(1,Math.max(0,value)))+'%';
+        var words=phase===4?(hints[code]||hints.en)[hint||0]||'':'';if(words!==said){say.textContent=said=words;panel.toggleAttribute('data-wide',!!words);}
+        if(phase===4)panel.querySelector('span').textContent=hint>5?'':(loads[code]||loads.en)+' '+Math.min(got,all).toFixed(0)+' / '+all.toFixed(0)+' MB';
+        line.style.transitionDuration=phase===0&&value<.06?'0s':'.13s';line.style.width=(100*Math.min(1,Math.max(0,value))).toFixed(1)+'%';
+      };
+    })();
+
+    render();
+    scShaders.onStep = function () { if (scShaders.waiting && scShaders.total && !failure && !finished) { setStage(1); setBar(60 + 28 * scShaders.made / scShaders.total); } };
+    // what went wrong, readable from a photo of the screen and to copy
+    function facts(x) { return [x[0], +x[2] ? x[2] + " MB" : "", scShaders.card || x[1], (navigator.deviceMemory || "?") + " GB", (navigator.hardwareConcurrency || "?") + " threads", (navigator.userAgent.match(/(Edg|Chrome|Firefox|Version)\/[\d]+/g) || []).pop()].filter(Boolean).join(" · "); }
+    function words(o) { return o[lang] || o.en; }
+    function line(text, copy) {
+      var d = document.querySelector("#again"); if (!d) { d = document.createElement("div"); d.id = "again"; d.style.cssText = "position:absolute;left:0;top:calc(100% + 30px);white-space:nowrap;font-size:12px;line-height:1.6;color:#e7c68b;user-select:text;z-index:3"; document.querySelector("#panel").appendChild(d); }
+      d.textContent = text; if (!copy) return; var b = document.createElement("button"); b.textContent = words({ zh: "复制", en: "Copy", ja: "コピー" }); b.style.cssText = "margin-left:10px;padding:1px 10px;background:none;border:1px solid #e7c68b88;color:inherit;cursor:pointer;font:inherit"; b.onclick = function () { try { navigator.clipboard.writeText(text).catch(function () {}); } catch (e) {} }; d.appendChild(b);
+    }
+    (function () {
+      var x = (scShaders.lastTime || "").split("|"), told = false, gone = false;
+      var again = { zh: "上次没能进入游戏，这次改用省内存方式加载", en: "The last visit did not get in. Loading in memory-saving mode", ja: "前回は開始できませんでした。省メモリモードで読み込みます" };
+      var weak = { zh: "当前用的是集成显卡。如果有独立显卡：Windows 设置 > 系统 > 屏幕 > 显示卡，把浏览器设为“高性能”", en: "Running on integrated graphics. With a second card: Windows Settings > System > Display > Graphics, set this browser to High performance", ja: "内蔵グラフィックスで動作中。Windows の設定 > システム > ディスプレイ > グラフィックスで高パフォーマンスを選択" };
+      function say() {
+        if (failure) { if (!told) { told = true; var y = ""; try { y = localStorage.getItem("scStage") || ""; } catch (e) {} line(facts(y.split("|")) + " · " + failure, true); } return; }
+        if (finished) return; if (x[0]) line(words(again) + "  [" + facts(x) + "]"); else if (scShaders.weak) line(words(weak));
+      }
+      say(); setInterval(say, 1500);
+      if (!scShaders.hold) return;      // the processor draws: say how to change that before anything heavy starts
+      var T = {
+        zh: ["这个浏览器没有在用显卡", "图形加速处于关闭状态，画面由处理器来算，游戏基本进不去。", "浏览器设置 > 系统 > 打开“使用图形加速功能（如果可用）”，然后重启浏览器。已经打开的话，把浏览器全部关掉再开，或者换 Edge 试试。", "重新检测", "仍然继续"],
+        en: ["This browser is not using your graphics card", "Graphics acceleration is off, so the processor has to draw everything and the game will hardly start.", "Browser settings > System > turn on “Use graphics acceleration when available”, then restart the browser. If it is on already, close every browser window and open it again, or try Edge.", "Check again", "Continue anyway"],
+        ja: ["このブラウザはグラフィックスカードを使っていません", "グラフィックアクセラレーションがオフのため、ほとんど起動できません。", "ブラウザの設定 > システム > 「グラフィック アクセラレーションが使用可能な場合は使用する」をオンにして再起動してください。", "再確認", "このまま続ける"]
+      };
+      var box = document.createElement("div"); box.id = "nocard"; box.style.cssText = "position:absolute;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;background:rgba(3,7,16,.72);backdrop-filter:blur(6px)";
+      box.innerHTML = '<div style="max-width:min(560px,84vw);padding:30px 34px;border-left:2px solid #e7c68b;background:linear-gradient(90deg,#0b1526f5,#0b1526d8);color:#ecf3fa;line-height:1.75"><h2 style="margin:0 0 10px;font-size:21px;font-weight:500;color:#ffe2ad;letter-spacing:.05em"></h2><p style="margin:0 0 8px;font-size:14px"></p><p style="margin:0 0 20px;font-size:14px;color:#cfe0ee"></p><button></button> <button></button></div>';
+      var h = box.querySelector("h2"), p = box.querySelectorAll("p"), b = box.querySelectorAll("button");
+      b.forEach(function (e, i) { e.style.cssText = "padding:9px 20px;margin-right:10px;font:inherit;font-size:14px;cursor:pointer;border:1px solid #e7c68b;" + (i ? "background:none;color:#e7c68b" : "background:#e7c68b;color:#1a1408"); });
+      function text() { if (gone) return; var t = words(T); h.textContent = t[0]; p[0].textContent = t[1]; p[1].textContent = t[2]; b[0].textContent = t[3]; b[1].textContent = t[4]; setTimeout(text, 500); }
+      text(); b[0].onclick = function () { location.reload(); }; b[1].onclick = function () { gone = true; box.remove(); scShaders.go(); }; loading.appendChild(box);
+    })();
+    scFiles.onError = function () { if (!finished) banner("loader", "error"); }; if (scFiles.failed) scFiles.onError();
+    var tipTimer = setInterval(function () { if (finished || failure) { clearInterval(tipTimer); return; } tipEl.style.opacity = 0; setTimeout(function () { tipAt++; render(); tipEl.style.opacity = 1; }, 400); }, 4200);
+
+    function banner(msg, type) {
+      // Localize user-facing text; retain the exact Unity diagnostic in the console only.
+      if (type === "error") {
+        console.error(msg);
+        if (failure) return;
+        clearTimeout(safety);
+        failure = /out of memory|memory access out of bounds|array buffer allocation/i.test(msg) ? "memory" :
+          /webgl.*(?:not supported|unsupported|unavailable)|does not support webgl|webgl context/i.test(msg) ? "webgl" :
+          msg === "loader" ? "loader" : "error";
+      } else {
+        console.warn(msg);
+        if (failure) return;
+        warning = true; clearTimeout(dismiss);
+        dismiss = setTimeout(function () { warning = false; render(); }, 5000);
+      }
+      render();
+    }
+
+    // internal resolution: the canvas fills the window; its pixel height is capped (1080 by default, ?res=900 to change) so a large or high-DPI screen does not multiply the fill cost
+    var cap = parseInt(q.get("res") || "540", 10) || 540;
+    function ratio() { return Math.min(window.devicePixelRatio || 1, cap / Math.max(window.innerHeight, 1)); }
+
+    var buildUrl = (window.__scGameBase || "/game-current/") + "Build";
+    var config = {
+      arguments: [],
+      dataUrl: buildUrl + "/ra7.data.unityweb",
+      frameworkUrl: buildUrl + "/ra7.framework.js",
+      codeUrl: buildUrl + "/ra7.wasm.unityweb",
+      streamingAssetsUrl: (window.__scGameBase || "/game-current/") + "StreamingAssets",
+      companyName: "Unity Technologies",
+      productName: "Spellscape",
+      productVersion: "0.1.0",
+      showBanner: banner,
+      devicePixelRatio: ratio(),
+      instantiateWasm: scFiles.instantiate,
+      cacheControl: function () { return "no-store"; },      // the browser keeps the files itself; a second copy made by the engine costs memory exactly while it is short
+      // the engine starts when the shader programs are ready; until then the bar shows them (60 to 70)
+      preRun: [function (m) {
+        if (!m || !m.addRunDependency) return;
+        m.addRunDependency("scShaders"); scShaders.waiting = true; scShaders.ready.then(function () { scShaders.waiting = false; m.removeRunDependency("scShaders"); });
+      }],
+    };
+
+    // ---- wrapper: launcher update check (bar 0-10%, before the loader) ----
+    var __scManifestUrl = "https://raw.githubusercontent.com/xsnatsuki/godot-world-toon/main/spellscape-android/version.json";
+    function __scCmpVer(a, b) {
+      var pa = String(a || "").split("."), pb = String(b || "").split("."), n = Math.max(pa.length, pb.length);
+      for (var i = 0; i < n; i++) { var va = parseInt(pa[i], 10) || 0, vb = parseInt(pb[i], 10) || 0; if (va !== vb) return va < vb ? -1 : 1; }
+      return 0;
+    }
+    window.__scUpdateProgress = function (f) { setStage(0); setBar(10 * Math.min(1, Math.max(0, f))); };
+    function __scSetGameBase(version) { window.__scGameBase = version ? ("/game-v" + version + "/") : "/game-current/"; }
+    function ensureUpdated() {
+      var bridge = window.AndroidBridge;
+      var local = "0.1.0";
+      try { local = localStorage.getItem("scGameVersion") || local; } catch (e) {}
+      if (!bridge || !bridge.downloadUpdate) { __scSetGameBase(local); return Promise.resolve(); }
+      setStage(0); setBar(1);
+      return fetch(__scManifestUrl).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (mf) {
+        if (!mf || !mf.version) { __scSetGameBase(local); setBar(10); return null; }
+        if (__scCmpVer(mf.version, local) <= 0) { __scSetGameBase(local); setBar(10); return null; }
+        setBar(3);
+        return new Promise(function (resolve) {
+          var done = false;
+          window.__scUpdateDone = function (ok) { if (!done) { done = true; resolve(ok); } };
+          setTimeout(function () { if (!done) { done = true; resolve(false); } }, 600000); // 10 min safety: then boot local
+          try { bridge.downloadUpdate(JSON.stringify(mf.files || []), mf.version); } catch (e) { if (!done) { done = true; resolve(false); } }
+          window.__scPendingVersion = mf.version;
+        }).then(function (ok) {
+          if (ok) { try { localStorage.setItem("scGameVersion", mf.version); } catch (e) {} __scSetGameBase(mf.version); }
+          else __scSetGameBase(local);
+          setBar(10);
+        });
+      }).catch(function () { __scSetGameBase(local); setBar(10); });
+    }
+
+    var script = document.createElement("script");
+    script.src = buildUrl + "/ra7.loader.js";
+    script.onerror = function () { banner("loader", "error"); };
+    script.onload = function () {
+      ensureUpdated().then(function () {
+      if (typeof createUnityInstance !== "function") { banner("loader", "error"); return; }
+      try {
+        createUnityInstance(canvas, config, function (p) {
+          if (failure || finished || stage === 2) return;
+          if (p < 0.9) setBar(10 + p / 0.9 * 50);
+          else if (p < 1) { setStage(1); setBar(62); }
+          else {
+            setStage(1); setBar(70);
+            // Only used when this build never reports a warm-up pass.
+            clearTimeout(safety); safety = setTimeout(finish, 6000);
+          }
+        }).then(function (instance) { window.unityInstance = instance; sendChoice(); })
+          .catch(function (message) { banner(String(message), "error"); });
+      } catch (e) { banner(String(e), "error"); }
+      });
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "version": "0.1.0",
+  "minLauncherVersion": "0.1.0",
+  "notes": "Basis — launcher + in-game update pipeline live (see Docs/LAUNCHER-UPDATE.md). To publish an update: build the bundle (menu Spellscape > Build Update Bundle), attach it to a GitHub Release tagged spellscape-android-v<version>, then fill url/sha256/size here and commit to main.",
+  "files": [
+    {
+      "path": "spellscape-update.bundle",
+      "url": "https://github.com/xsnatsuki/godot-world-toon/releases/download/spellscape-android-v0.1.0/spellscape-update.bundle",
+      "sha256": "",
+      "size": 0
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!30 &1
+GraphicsSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 14
+  m_CustomRenderPipeline: {fileID: 0}
+  m_TransparencySortSettings:
+    m_Mode: 0
+    m_Axis: {x: 0, y: 0, z: 1}
+  m_TransparencySortAxis: {x: 0, y: 0, z: 1}
+  m_DefaultRenderingPath: 1
+  m_DefaultMobileRenderingPath: 1
+  m_DeferredMode: 0
+  m_TierSettings: []
+  m_LightmapEditorSettings:
+    m_BounceMode: 0
+    m_ExtractAmbientOcclusion: 0
+    m_Resolution: 2
+    m_BakeResolution: 40
+    m_AtlasSize: 1024
+    m_AOAlgorithm: 0
+    m_CompAOVertexNormal: 0
+    m_CompAOTexture: 0
+    m_UseLegacyAO: 0
+    m_PVRSampling: 1
+    m_PackedUV: 1
+    m_UseLegacyBakedGI: 0
+    m_BakeBackend: 1
+    m_EnableBakeOnSceneLoad: 0
+    m_UseBakedGI: 1
+    m_UseRealtimeGI: 0
+    m_UseLegacyLightmapEditor: 0
+  m_LightmapSettings: []
+  m_LightingDataAsset: []
+  m_SmbCameras: []
+  m_SmbShadows: []
+  m_VideoShadows: []
+  m_DeferredReflections: []
+  m_DeferredReflectionsMobile: []
+  m_DeferredLights: []
+  m_DeferredLightsMobile: []
+  m_DeferredMainCamera: []
+  m_DeferredMainCameraMobile: []
+  m_DeferredOffsetLights: []
+  m_DeferredOffsetLightsMobile: []
+  m_UniversalDefaultSettings: []
+  m_QualitySettings: []
+  m_LightsUseLinearIntensity: 0
+  m_LightsUseLegacyIntensityMode: 1
+  m_RenderPipelineGlobalSettingsMap: {}
+  m_SRPDefaultSettings: {}
+  m_MouseOrthoZoom: 0.0
